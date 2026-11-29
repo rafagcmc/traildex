@@ -491,8 +491,10 @@ async function restoreBackup(file) {
   announceAchievements();
 }
 
-// The native app has no backup yet: do not offer .json there
-if (isNativeApp()) fileInput.accept = ".gpx,.kml";
+// On Android, Capacitor turns accept extensions into MIME types and drops the
+// ones Android cannot map, which greys out .gpx files. Offer every file there
+// and check the extension in the change handler instead.
+if (isNativeApp()) fileInput.removeAttribute("accept");
 
 // 1) Eliges un archivo → 2) se lee → 3) se abre el formulario ya relleno
 fileInput.addEventListener("change", async () => {
@@ -500,6 +502,10 @@ fileInput.addEventListener("change", async () => {
   fileInput.value = ""; // permite volver a elegir el mismo archivo
   if (!file) return;
   if (!isNativeApp() && /\.json$/i.test(file.name)) return restoreBackup(file);
+  // The native picker shows every file, and backup restore is web only
+  if (isNativeApp() && !/\.(gpx|kml)$/i.test(file.name)) {
+    return showError(`${file.name}: only .gpx and .kml files can be imported.`);
+  }
 
   let parsed;
   try {
