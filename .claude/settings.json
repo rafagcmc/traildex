@@ -1,3 +1,28 @@
 {
-  "model": "opusplan"
+  "model": "opusplan",
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Edit(.env)",
+      "Edit(.env.*)",
+      "Read(*.jks)",
+      "Read(*.keystore)",
+      "Edit(*.jks)",
+      "Edit(*.keystore)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/checks-on-stop.mjs"]
+          }
+        ]
+      }
+    ]
+  }
 }
