@@ -10,6 +10,8 @@ import { dayRanges, cumulativeKm, dayDate } from "./stages.js";
 import { fmtKm, fmtM, fmtSpeed, fmtDuration, fmtDate, esc, backButton } from "./format.js";
 import { getPhoto } from "./storage.js";
 import { rarityOf, gems } from "./rarity.js";
+import { downloadGpx } from "./gpx.js";
+import { isNativeApp } from "./tracker.js";
 
 const ICON_FOLDER = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
 
@@ -91,6 +93,7 @@ export async function renderDetail(panel, route, view, h) {
           </section>` : ""}`}
       <div class="detail-actions">
         <button class="btn secondary" data-action="edit">Edit</button>
+        ${isNativeApp() ? "" : `<button class="btn secondary" data-action="export-gpx">Export GPX</button>`}
         <button class="btn danger" data-action="delete">Delete</button>
       </div>`}`;
 
@@ -101,6 +104,7 @@ export async function renderDetail(panel, route, view, h) {
 
   $('[data-action="edit"]').addEventListener("click", h.onEdit);
   $('[data-action="delete"]').addEventListener("click", h.onDelete);
+  $('[data-action="export-gpx"]')?.addEventListener("click", () => downloadGpx(route));
   $('[data-action="edit-stages"]').addEventListener("click", h.onEditStages);
   for (const b of panel.querySelectorAll("[data-day]")) {
     b.addEventListener("click", () => h.onSelectDay(Number(b.dataset.day)));
