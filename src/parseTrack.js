@@ -34,10 +34,13 @@ function parseGpx(xml) {
   const points = [];
   const trackStarts = [];
   for (const trk of xml.getElementsByTagNameNS("*", "trk")) {
-    const nodes = [...trk.getElementsByTagNameNS("*", "trkpt")];
-    if (nodes.length === 0) continue;
+    // Drop trackpoints whose lat/lon are missing or not numbers (they would produce NaN distances)
+    const trkPoints = [...trk.getElementsByTagNameNS("*", "trkpt")]
+      .map(readPoint)
+      .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon));
+    if (trkPoints.length === 0) continue;
     if (points.length > 0) trackStarts.push(points.length);
-    points.push(...nodes.map(readPoint));
+    points.push(...trkPoints);
   }
   // "rtept" = punto de una ruta planificada (sin <trk>)
   if (points.length === 0) points.push(...[...xml.getElementsByTagNameNS("*", "rtept")].map(readPoint));
