@@ -25,3 +25,9 @@ dist-ssr
 
 # Descargas de Natural Earth (las regenera npm run build:geo)
 scripts/.cache
+
+# Secrets and signing keys
+.env
+.env.*
+*.jks
+*.keystore
