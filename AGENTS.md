@@ -30,6 +30,7 @@ A task is not done until every command below exits with code 0. Run them in this
 |---|---|---|
 | 1 | `npm run build` | The app compiles and every import resolves |
 | 2 | `node --test src/backup.test.js` | Pure backup logic: serialize, parse and merge |
+| 3 | `node --test src/tokens.test.js` | style.css uses design tokens only |
 
 Do not replace this list with other commands. New checks are added here when they exist. Vite's warning about chunks larger than 500 kB is known and is not a failure.
 
@@ -48,6 +49,8 @@ src/
   stats.js, stages.js, parseTrack.js                     track maths and GPX/KML parsing
   storage.js         IndexedDB persistence
   backup.js          pure backup logic: serialize, parse and merge (tested in backup.test.js)
+  style.css          all styles; design tokens live in its :root block
+  tokenLint.js       pure token checker for style.css (tested in tokens.test.js)
 scripts/             build-geo.mjs and build-demo.py generate data under public/
 android/             Capacitor Android project
 ```
