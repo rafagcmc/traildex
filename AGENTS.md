@@ -49,7 +49,8 @@ src/
   stats.js, stages.js, parseTrack.js                     track maths and GPX/KML parsing
   storage.js         IndexedDB persistence
   backup.js          pure backup logic: serialize, parse and merge (tested in backup.test.js)
-  style.css          all styles; design tokens live in its :root block (dark values in the prefers-color-scheme block below it)
+  style.css          all styles; design tokens live in its :root block (dark values in :root[data-theme="dark"] below it)
+  theme.js, settings.js   light/dark/system theme choice and the Settings window
   tokenLint.js       pure token, theme-contrast and JS-color checkers (tested in tokens.test.js)
 scripts/             build-geo.mjs and build-demo.py generate data under public/
 android/             Capacitor Android project
