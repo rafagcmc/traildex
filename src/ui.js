@@ -15,6 +15,7 @@ const CHEVRON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" ari
 
 
 // Insignia hexagonal con una montaña: el mismo dibujo que las insignias de la colección
+const ICON_GEAR = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
 const ICON_BADGE = `<svg class="cc-icon" width="40" height="44" viewBox="0 0 104 112" aria-hidden="true"><polygon style="fill:var(--color-accent)" points="52,4 97,30 97,82 52,108 7,82 7,30"/><polygon style="fill:var(--color-tier-gold-soft)" points="52,13 89,34.5 89,77.5 52,99 15,77.5 15,34.5"/><path style="fill:var(--color-accent)" d="M26 74 L42 50 L50 60 L62 40 L80 74 Z"/></svg>`;
 
 // Resumen de la colección para la tarjeta de inicio: países y regiones (insignias) visitados
@@ -36,7 +37,6 @@ const stat = (value, label) =>
 // ---------- Inicio ----------
 // state: { routes, folders, filters, tab }   (tab = "list" | "folders")
 // handlers: onAdd, onOpen, onTab, onVisibleChange, onOpenFolder, onNewFolder
-// onExport is optional: without it (native app) there is no Export button
 export function renderHome(panel, state, handlers) {
   releasePhotos();
   const { routes, folders, filters, tab } = state;
@@ -45,8 +45,8 @@ export function renderHome(panel, state, handlers) {
     <header class="panel-header">
       <h1>Traildex</h1>
       <button class="btn secondary" data-action="add" title="Add a route from a GPX or KML file, or restore a backup">Import</button>
-      ${handlers.onExport ? `<button class="btn secondary" data-action="export" title="Download a backup of all your routes"${routes.some((r) => !r.demo) ? "" : " disabled"}>Export</button>` : ""}
       <button class="btn primary rec-cta" data-action="record"><span class="rec-dot"></span>Record</button>
+      <button class="icon-btn" data-action="settings" aria-label="Settings" title="Settings">${ICON_GEAR}</button>
     </header>
     ${state.recBanner ?? ""}
     <label class="search">
@@ -69,8 +69,8 @@ export function renderHome(panel, state, handlers) {
     </footer>`;
 
   panel.querySelector('[data-action="demo"]').addEventListener("click", handlers.onDemo);
+  panel.querySelector('[data-action="settings"]').addEventListener("click", handlers.onSettings);
   panel.querySelector('[data-action="add"]').addEventListener("click", handlers.onAdd);
-  panel.querySelector('[data-action="export"]')?.addEventListener("click", handlers.onExport);
   panel.querySelector('[data-action="record"]').addEventListener("click", handlers.onRecord);
   panel.querySelector('[data-action="recording"]')?.addEventListener("click", handlers.onRecord);
   panel.querySelector('[data-action="album"]').addEventListener("click", handlers.onAlbum);
@@ -272,3 +272,4 @@ function routeItem({ route, stats }, removable = false) {
       ${removable ? `<button class="remove-from-folder" data-id="${route.id}" title="Remove from folder" aria-label="Remove from folder">×</button>` : ""}
     </li>`;
 }
+

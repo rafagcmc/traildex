@@ -152,7 +152,7 @@ test("findContrastFailures passes good pairs and flags bad or missing ones", () 
 
 test("dark block checker rejects new or non-color tokens", () => {
   const light = ":root { --color-text: #111111; --space-8: 8px; }\n";
-  const dark = (body) => `${light}@media (prefers-color-scheme: dark) {\n  :root { ${body} }\n}\n`;
+  const dark = (body) => `${light}:root[data-theme="dark"] { ${body} }\n`;
   assert.deepEqual(findDarkBlockViolations(dark("--color-text: #eeeeee;")), []);
   assert.deepEqual(findDarkBlockViolations(dark("--color-new: #eeeeee;")).map((v) => v.rule), ["dark token not in light"]);
   assert.deepEqual(findDarkBlockViolations(dark("--space-8: 10px;")).map((v) => v.rule), ["dark non-color token"]);
@@ -189,4 +189,16 @@ test("JS color scan accepts tokens and flags literals", () => {
   assert.equal(findJsColorLiterals('const c = "#e8890c";').violations.length, 1);
   assert.equal(findJsColorLiterals("const s = `<path fill=\"#fff\"/>`;").violations.length, 1);
   assert.equal(findJsColorLiterals('el.style.color = "rgba(0, 0, 0, 0.5)";').violations.length, 1);
+});
+
+// ---------- Theme choice (theme.js) ----------
+
+test("theme preference resolves to light or dark", async () => {
+  const { resolveTheme, normalizePref } = await import("./theme.js");
+  assert.equal(resolveTheme("system", true), "dark");
+  assert.equal(resolveTheme("system", false), "light");
+  assert.equal(resolveTheme("light", true), "light");
+  assert.equal(resolveTheme("dark", false), "dark");
+  assert.equal(normalizePref("purple"), "system");
+  assert.equal(normalizePref(null), "system");
 });

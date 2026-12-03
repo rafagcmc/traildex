@@ -7,6 +7,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 // decimos dónde está. "?url" hace que Vite nos dé la ruta final del archivo.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "./style.css";
+import { initTheme } from "./theme.js";
+import { openSettings } from "./settings.js";
 import { parseTrack } from "./parseTrack.js";
 import { computeStats } from "./stats.js";
 import {
@@ -36,6 +38,7 @@ import { isNativeApp, openLocationSettings } from "./tracker.js";
 import { initSheet } from "./sheet.js";
 import { newId } from "./id.js";
 
+initTheme();
 setWorkerUrl(workerUrl);
 
 // ======================= Mapa =======================
@@ -266,6 +269,10 @@ function showHome(options = {}) {
     onVisibleChange: setShown,
     onAlbum: () => openAlbum(),
     onDemo: toggleDemo,
+    onSettings: () => openSettings({
+      onExport: isNativeApp() ? undefined : exportBackup,
+      canExport: routes.some((r) => !r.demo),
+    }),
     hasDemo: routes.some((r) => r.demo),
     onOpenFolder: showFolder,
     onNewFolder: async () => {

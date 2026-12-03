@@ -161,92 +161,92 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-spring: cubic-bezier(0.2, 1.4, 0.4, 1);
 
-  color-scheme: light dark;
+  color-scheme: light;
   font-family: var(--font-sans);
   color: var(--color-text);
 }
 
-/* Dark theme: follows the system setting. Only redefines --color-* tokens
-   declared above; src/tokens.test.js checks that and the text contrast. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* Surfaces and text: dark gray with the same green tint as the light neutrals */
-    --color-map: #111513;
-    --color-map-context: #171c19;
-    --color-surface: #1c211e;
-    --color-surface-muted: #242a26;
-    --color-surface-hover: #2c332f;
-    --color-border: #2e3531;
-    --color-border-strong: #3d4540;
-    --color-text: #e9ece9;
-    --color-text-hover: #c9cfcb;
-    --color-text-muted: #a3aba6;
-    --color-text-faint: #8f9893;
-    --color-backdrop: rgba(0, 0, 0, 0.55);
-    --color-on-accent: #1a1208;
-    --color-on-inverse: #141816;
+/* Dark theme: data-theme="dark" is set on <html> by index.html and src/theme.js, from the
+   system setting or the user's choice. Only redefines --color-* tokens declared above;
+   src/tokens.test.js checks that and the text contrast. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  /* Surfaces and text: dark gray with the same green tint as the light neutrals */
+  --color-map: #111513;
+  --color-map-context: #171c19;
+  --color-surface: #1c211e;
+  --color-surface-muted: #242a26;
+  --color-surface-hover: #2c332f;
+  --color-border: #2e3531;
+  --color-border-strong: #3d4540;
+  --color-text: #e9ece9;
+  --color-text-hover: #c9cfcb;
+  --color-text-muted: #a3aba6;
+  --color-text-faint: #8f9893;
+  --color-backdrop: rgba(0, 0, 0, 0.55);
+  --color-on-accent: #1a1208;
+  --color-on-inverse: #141816;
 
-    /* Brand and status */
-    --color-accent: #f29a32;
-    --color-danger: #f07a7a;
-    --color-warning: #e0b050;
+  /* Brand and status */
+  --color-accent: #f29a32;
+  --color-danger: #f07a7a;
+  --color-warning: #e0b050;
 
-    /* Collection gold */
-    --color-gold-border: #8a6a2e;
-    --color-gold-border-soft: #4a3d22;
-    --color-gold-surface: #2a2416;
-    --color-gold-text: #f0b860;
-    --color-gold-gradient-start: #2b2416;
-    --color-gold-gradient-end: #3a2c14;
-    --color-gold-gradient-hover-start: #33291a;
-    --color-gold-gradient-hover-end: #45331a;
+  /* Collection gold */
+  --color-gold-border: #8a6a2e;
+  --color-gold-border-soft: #4a3d22;
+  --color-gold-surface: #2a2416;
+  --color-gold-text: #f0b860;
+  --color-gold-gradient-start: #2b2416;
+  --color-gold-gradient-end: #3a2c14;
+  --color-gold-gradient-hover-start: #33291a;
+  --color-gold-gradient-hover-end: #45331a;
 
-    /* Legendary card art (the frame keeps its light gold) */
-    --color-legendary-art-1: #2e2410;
-    --color-legendary-art-2: #3e3014;
-    --color-legendary-art-3: #4a3a18;
+  /* Legendary card art (the frame keeps its light gold) */
+  --color-legendary-art-1: #2e2410;
+  --color-legendary-art-2: #3e3014;
+  --color-legendary-art-3: #4a3a18;
 
-    /* Recording */
-    --color-record: #f0604a;
-    --color-record-text: #ff8a76;
-    --color-record-border: #6a2e26;
-    --color-record-surface: #2a1c19;
-    --color-paused-border: #6a5528;
-    --color-paused-surface: #2a2518;
-    --color-gps-good: #48b07a;
-    --color-gps-wait: #4a524d;
+  /* Recording */
+  --color-record: #f0604a;
+  --color-record-text: #ff8a76;
+  --color-record-border: #6a2e26;
+  --color-record-surface: #2a1c19;
+  --color-paused-border: #6a5528;
+  --color-paused-surface: #2a2518;
+  --color-gps-good: #48b07a;
+  --color-gps-wait: #4a524d;
 
-    /* Card rarity */
-    --color-rarity-common: #a3aba6;
-    --color-rarity-common-soft: #262b28;
-    --color-rarity-rare: #6aaee8;
-    --color-rarity-rare-soft: #1a2836;
-    --color-rarity-epic: #b28ce8;
-    --color-rarity-epic-soft: #2a2238;
-    --color-rarity-legendary: #e8b040;
-    --color-rarity-legendary-soft: #33290f;
-    --color-gem-locked: #5a625d;
+  /* Card rarity */
+  --color-rarity-common: #a3aba6;
+  --color-rarity-common-soft: #262b28;
+  --color-rarity-rare: #6aaee8;
+  --color-rarity-rare-soft: #1a2836;
+  --color-rarity-epic: #b28ce8;
+  --color-rarity-epic-soft: #2a2238;
+  --color-rarity-legendary: #e8b040;
+  --color-rarity-legendary-soft: #33290f;
+  --color-gem-locked: #5a625d;
 
-    /* Region badge tiers */
-    --color-tier-platinum: #8fb0c0;
-    --color-tier-platinum-soft: #1e2a30;
-    --color-tier-gold: #e8b840;
-    --color-tier-gold-soft: #33290f;
-    --color-tier-silver: #b0bac2;
-    --color-tier-silver-soft: #262b2e;
-    --color-tier-bronze: #d9935a;
-    --color-tier-bronze-soft: #33241a;
+  /* Region badge tiers */
+  --color-tier-platinum: #8fb0c0;
+  --color-tier-platinum-soft: #1e2a30;
+  --color-tier-gold: #e8b840;
+  --color-tier-gold-soft: #33290f;
+  --color-tier-silver: #b0bac2;
+  --color-tier-silver-soft: #262b2e;
+  --color-tier-bronze: #d9935a;
+  --color-tier-bronze-soft: #33241a;
 
-    /* Collection map shading: brighter means more routes */
-    --color-visits-0: #2c332f;
-    --color-visits-1: #5e4020;
-    --color-visits-2: #a8641c;
+  /* Collection map shading: brighter means more routes */
+  --color-visits-0: #2c332f;
+  --color-visits-1: #5e4020;
+  --color-visits-2: #a8641c;
 
-    /* Medals */
-    --color-medal-locked: #242a26;
-    --color-medal-locked-border: #3d4540;
-    --color-medal-locked-icon: #4f5853;
-  }
+  /* Medals */
+  --color-medal-locked: #242a26;
+  --color-medal-locked-border: #3d4540;
+  --color-medal-locked-icon: #4f5853;
 }
 
 * { box-sizing: border-box; }
@@ -577,6 +577,38 @@ button, input, textarea { font: inherit; color: inherit; }
   box-shadow: var(--shadow-xl);
 }
 #pickerDialog::backdrop { background: var(--color-backdrop); }
+#routeDialog, #pickerDialog, #settingsDialog { background: var(--color-surface); color: var(--color-text); }
+
+/* Settings window */
+#settingsDialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-3xl);
+  box-shadow: var(--shadow-xl);
+}
+#settingsDialog::backdrop { background: var(--color-backdrop); }
+.setting { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-12); }
+.setting .btn { align-self: flex-start; }
+.setting-text { display: flex; flex-direction: column; gap: var(--space-2); }
+.setting-text strong { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.setting-text span { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-lg); background: var(--color-surface-muted); }
+.segmented button {
+  padding: var(--space-8) var(--space-10); border: none; border-radius: var(--radius-md);
+  background: none; color: var(--color-text-muted); font: inherit; font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); cursor: pointer;
+  transition: background var(--duration-fast), color var(--duration-fast);
+}
+.segmented button[aria-checked="true"] { background: var(--color-surface); color: var(--color-text); font-weight: var(--font-weight-semibold); box-shadow: var(--shadow-sm); }
+
+/* Round icon button (settings) */
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 36px; height: 36px; padding: 0; border: none; border-radius: var(--radius-round);
+  background: var(--color-surface-muted); color: var(--color-text-muted); cursor: pointer;
+  transition: background var(--duration-fast), color var(--duration-fast);
+}
+.icon-btn:hover { background: var(--color-surface-hover); color: var(--color-text); }
 .picker-list {
   list-style: none;
   margin: 0;
@@ -878,7 +910,7 @@ button, input, textarea { font: inherit; color: inherit; }
   .remove-from-folder { opacity: 1; }
 
   /* Ventanas (añadir ruta, elegir rutas): suben desde abajo a todo el ancho */
-  #routeDialog, #pickerDialog {
+  #routeDialog, #pickerDialog, #settingsDialog {
     width: 100%;
     max-width: 100%;
     max-height: 92dvh;

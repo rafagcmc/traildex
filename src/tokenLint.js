@@ -36,9 +36,9 @@ export function findTokenViolations(css) {
   const violations = [];
   const defined = new Set();
 
-  // :root blocks define tokens and are not checked.
+  // :root blocks (light and dark theme) define tokens and are not checked.
   const rootRanges = [];
-  for (const m of text.matchAll(/:root\s*\{([^{}]*)\}/g)) {
+  for (const m of text.matchAll(/:root(?:\[data-theme="dark"\])?\s*\{([^{}]*)\}/g)) {
     rootRanges.push([m.index, m.index + m[0].length]);
     for (const d of m[1].matchAll(/(--[\w-]+)\s*:/g)) defined.add(d[1]);
   }
@@ -85,7 +85,7 @@ export function findTokenViolations(css) {
 
 // ---------- Themes (see docs/specs/dark-theme.md) ----------
 
-const DARK_BLOCK = /@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)\s*\{\s*:root\s*\{([^{}]*)\}\s*\}/;
+const DARK_BLOCK = /:root\[data-theme="dark"\]\s*\{([^{}]*)\}/;
 
 function declarations(body) {
   const out = {};
@@ -95,7 +95,7 @@ function declarations(body) {
 
 /**
  * Returns `{ light, dark }`: the custom properties of the first `:root` block and the
- * full dark theme (light values overridden by the dark `:root` block, if there is one).
+ * full dark theme (light values overridden by the `:root[data-theme="dark"]` block, if any).
  */
 export function readThemes(css) {
   const first = blankComments(css).match(/:root\s*\{([^{}]*)\}/);
@@ -170,7 +170,7 @@ export function findContrastFailures(theme, pairs, floors = {}) {
 
 // ---------- Colors in JS ----------
 
-export const JS_EXEMPT_MARKER = "// tokens: exempt";
+export const JS_EXEMPT_MARKER = ["//", "tokens: exempt"].join(" "); // split so this line is not an exemption
 export const MAX_JS_EXEMPTIONS = 15;
 // A color literal inside a string or template: a quote/backtick or a CSS/attribute
 // separator before it, and 3, 4, 6 or 8 hex digits not followed by another word character.
