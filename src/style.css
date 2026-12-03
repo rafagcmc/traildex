@@ -7,7 +7,6 @@
   --color-surface: #ffffff;
   --color-surface-muted: #f4f5f3;
   --color-surface-hover: #e7eae6;
-  --color-white: #ffffff;
   --color-border: #e3e6e2;
   --color-border-strong: #d3d8d1;
   --color-text: #1b1f1d;
@@ -16,6 +15,9 @@
   --color-text-faint: #9aa19d;
   --color-backdrop: rgba(26, 31, 28, 0.35);
   --color-overlay: rgba(0, 0, 0, 0.6);
+  --color-on-accent: #ffffff;
+  --color-on-inverse: #ffffff;
+  --color-on-overlay: #ffffff;
 
   /* Color: brand and status */
   --color-accent: #e8890c;
@@ -50,6 +52,40 @@
   --color-paused-surface: #fffaf0;
   --color-gps-good: #2f855a;
   --color-gps-wait: #c9cfc7;
+
+  /* Color: card rarity (set from rarity.js) */
+  --color-rarity-common: #7d8681;
+  --color-rarity-common-soft: #f2f3f1;
+  --color-rarity-rare: #2f7bbf;
+  --color-rarity-rare-soft: #e9f2fa;
+  --color-rarity-epic: #7a4cc2;
+  --color-rarity-epic-soft: #f1ebfa;
+  --color-rarity-legendary: #c98a12;
+  --color-rarity-legendary-soft: #fdf3dc;
+  --color-gem-locked: #b9c0b7;
+
+  /* Color: region badge tiers (set from collectionView.js) */
+  --color-tier-platinum: #5f7d8c;
+  --color-tier-platinum-soft: #e8f0f3;
+  --color-tier-gold: #d9a21b;
+  --color-tier-gold-soft: #fff4d6;
+  --color-tier-silver: #98a2aa;
+  --color-tier-silver-soft: #eef1f3;
+  --color-tier-bronze: #b8763e;
+  --color-tier-bronze-soft: #f8eadf;
+
+  /* Color: collection map shading by number of routes */
+  --color-visits-0: #e4e8e2;
+  --color-visits-1: #f7cf9a;
+  --color-visits-2: #f0a954;
+  --color-visits-5: #e8890c;
+
+  /* Color: medals (medals.js) */
+  --color-medal-shine: #ffffff;
+  --color-medal-snow: #ffffff;
+  --color-medal-locked: #f1f3f0;
+  --color-medal-locked-border: #d3d9d1;
+  --color-medal-locked-icon: #c9cfc7;
 
   /* Type */
   --font-sans: "Inter", system-ui, "Segoe UI", sans-serif;
@@ -125,8 +161,92 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-spring: cubic-bezier(0.2, 1.4, 0.4, 1);
 
+  color-scheme: light dark;
   font-family: var(--font-sans);
   color: var(--color-text);
+}
+
+/* Dark theme: follows the system setting. Only redefines --color-* tokens
+   declared above; src/tokens.test.js checks that and the text contrast. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Surfaces and text: dark gray with the same green tint as the light neutrals */
+    --color-map: #111513;
+    --color-map-context: #171c19;
+    --color-surface: #1c211e;
+    --color-surface-muted: #242a26;
+    --color-surface-hover: #2c332f;
+    --color-border: #2e3531;
+    --color-border-strong: #3d4540;
+    --color-text: #e9ece9;
+    --color-text-hover: #c9cfcb;
+    --color-text-muted: #a3aba6;
+    --color-text-faint: #8f9893;
+    --color-backdrop: rgba(0, 0, 0, 0.55);
+    --color-on-accent: #1a1208;
+    --color-on-inverse: #141816;
+
+    /* Brand and status */
+    --color-accent: #f29a32;
+    --color-danger: #f07a7a;
+    --color-warning: #e0b050;
+
+    /* Collection gold */
+    --color-gold-border: #8a6a2e;
+    --color-gold-border-soft: #4a3d22;
+    --color-gold-surface: #2a2416;
+    --color-gold-text: #f0b860;
+    --color-gold-gradient-start: #2b2416;
+    --color-gold-gradient-end: #3a2c14;
+    --color-gold-gradient-hover-start: #33291a;
+    --color-gold-gradient-hover-end: #45331a;
+
+    /* Legendary card art (the frame keeps its light gold) */
+    --color-legendary-art-1: #2e2410;
+    --color-legendary-art-2: #3e3014;
+    --color-legendary-art-3: #4a3a18;
+
+    /* Recording */
+    --color-record: #f0604a;
+    --color-record-text: #ff8a76;
+    --color-record-border: #6a2e26;
+    --color-record-surface: #2a1c19;
+    --color-paused-border: #6a5528;
+    --color-paused-surface: #2a2518;
+    --color-gps-good: #48b07a;
+    --color-gps-wait: #4a524d;
+
+    /* Card rarity */
+    --color-rarity-common: #a3aba6;
+    --color-rarity-common-soft: #262b28;
+    --color-rarity-rare: #6aaee8;
+    --color-rarity-rare-soft: #1a2836;
+    --color-rarity-epic: #b28ce8;
+    --color-rarity-epic-soft: #2a2238;
+    --color-rarity-legendary: #e8b040;
+    --color-rarity-legendary-soft: #33290f;
+    --color-gem-locked: #5a625d;
+
+    /* Region badge tiers */
+    --color-tier-platinum: #8fb0c0;
+    --color-tier-platinum-soft: #1e2a30;
+    --color-tier-gold: #e8b840;
+    --color-tier-gold-soft: #33290f;
+    --color-tier-silver: #b0bac2;
+    --color-tier-silver-soft: #262b2e;
+    --color-tier-bronze: #d9935a;
+    --color-tier-bronze-soft: #33241a;
+
+    /* Collection map shading: brighter means more routes */
+    --color-visits-0: #2c332f;
+    --color-visits-1: #5e4020;
+    --color-visits-2: #a8641c;
+
+    /* Medals */
+    --color-medal-locked: #242a26;
+    --color-medal-locked-border: #3d4540;
+    --color-medal-locked-icon: #4f5853;
+  }
 }
 
 * { box-sizing: border-box; }
@@ -189,7 +309,7 @@ button, input, textarea { font: inherit; color: inherit; }
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
-.btn.primary { background: var(--color-accent); color: var(--color-white); }
+.btn.primary { background: var(--color-accent); color: var(--color-on-accent); }
 .btn.secondary { background: var(--color-surface-muted); }
 .btn.danger { background: none; color: var(--color-danger); }
 .btn:hover { filter: brightness(0.95); }
@@ -309,7 +429,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-6); }
 .chip.selectable { cursor: pointer; }
 .chip.selectable input { display: none; }
-.chip.selectable:has(input:checked) { background: var(--color-text); color: var(--color-white); }
+.chip.selectable:has(input:checked) { background: var(--color-text); color: var(--color-on-inverse); }
 
 .photo-grid.editable { grid-template-columns: repeat(auto-fill, 72px); }
 .thumb { position: relative; width: 72px; height: 72px; }
@@ -323,7 +443,7 @@ button, input, textarea { font: inherit; color: inherit; }
   border: none;
   border-radius: var(--radius-round);
   background: var(--color-overlay);
-  color: var(--color-white);
+  color: var(--color-on-overlay);
   font-size: var(--font-size-sm);
   line-height: var(--line-height-none);
   cursor: pointer;
@@ -351,7 +471,7 @@ button, input, textarea { font: inherit; color: inherit; }
   padding: var(--space-10) var(--space-16);
   border-radius: var(--radius-md);
   background: var(--color-text);
-  color: var(--color-white);
+  color: var(--color-on-inverse);
   font-size: var(--font-size-sm);
   box-shadow: var(--shadow-md);
 }
@@ -488,7 +608,7 @@ button, input, textarea { font: inherit; color: inherit; }
   font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
-.day-tabs button[aria-selected="true"] { background: var(--color-text); color: var(--color-white); font-weight: var(--font-weight-semibold); }
+.day-tabs button[aria-selected="true"] { background: var(--color-text); color: var(--color-on-inverse); font-weight: var(--font-weight-semibold); }
 
 .day-header { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: calc(var(--space-6) * -1); }
 .day-header strong { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
@@ -537,7 +657,7 @@ button, input, textarea { font: inherit; color: inherit; }
   padding: var(--space-2) var(--space-6);
   border-radius: var(--radius-xs);
   background: var(--color-accent);
-  color: var(--color-white);
+  color: var(--color-on-accent);
   font-size: var(--font-size-2xs);
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
@@ -638,19 +758,19 @@ button, input, textarea { font: inherit; color: inherit; }
 .col-head p { margin: var(--space-6) 0 0; font-size: var(--font-size-sm); color: var(--color-text-muted); }
 .col-map { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: var(--space-12) 0; }
 .col-map svg { width: 100%; height: 100%; max-width: 900px; }
-.col-map path { stroke: var(--color-white); stroke-width: 1.5; stroke-linejoin: round; cursor: pointer; transition: filter var(--duration-fast); }
+.col-map path { stroke: var(--color-surface); stroke-width: 1.5; stroke-linejoin: round; cursor: pointer; transition: filter var(--duration-fast); }
 .col-map path:hover { filter: brightness(0.92); }
 /* Mapa mundi y de continente: bordes finos; los países de contexto no se pueden pulsar */
 .world-map path, .continent-map path { stroke-width: 0.6; }
 .continent-map path { stroke-width: 0.9; }
-.col-map path.ctx { fill: var(--color-map-context); stroke: var(--color-white); cursor: default; }
+.col-map path.ctx { fill: var(--color-map-context); stroke: var(--color-surface); cursor: default; }
 .col-map path.muted { cursor: default; }
 .col-map path.ctx:hover, .col-map path.muted:hover, .world-map path:hover { filter: none; }
 .world-map .continent { cursor: pointer; }
 .world-map .continent:hover path { filter: brightness(0.9); }
 .col-label {
   font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); text-anchor: middle; fill: var(--color-text);
-  paint-order: stroke; stroke: var(--color-white); stroke-width: 3px; stroke-linejoin: round; pointer-events: none;
+  paint-order: stroke; stroke: var(--color-surface); stroke-width: 3px; stroke-linejoin: round; pointer-events: none;
 }
 .col-none { margin: var(--space-4) var(--space-12); font-size: var(--font-size-sm); color: var(--color-text-muted); }
 .col-country.empty strong { font-weight: var(--font-weight-medium); color: var(--color-text-muted); }
@@ -664,7 +784,7 @@ button, input, textarea { font: inherit; color: inherit; }
   padding: var(--space-6) var(--space-10);
   border-radius: var(--radius-sm);
   background: var(--color-text);
-  color: var(--color-white);
+  color: var(--color-on-inverse);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   pointer-events: none;
@@ -903,7 +1023,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .col-tabs { display: flex; gap: var(--space-2); margin-left: auto; padding: var(--space-4); border-radius: var(--radius-xl); background: var(--color-surface); box-shadow: var(--shadow-md); }
 .col-tabs button { height: 34px; padding: 0 var(--space-16); border: none; border-radius: var(--radius-lg); background: none; color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); cursor: pointer; }
 .col-tabs button:hover { color: var(--color-text); }
-.col-tabs button.on { background: var(--color-text); color: var(--color-white); }
+.col-tabs button.on { background: var(--color-text); color: var(--color-on-inverse); }
 .col-tabs + .col-close { margin-left: 0; }
 
 /* Vista Cartas */
@@ -1007,7 +1127,7 @@ button, input, textarea { font: inherit; color: inherit; }
   display: inline-flex; align-items: center; gap: var(--space-8); flex-shrink: 0;
   height: 38px; padding: 0 var(--space-16) 0 var(--space-12);
   border: none; border-radius: var(--radius-5xl);
-  background: var(--color-text); color: var(--color-white);
+  background: var(--color-text); color: var(--color-on-inverse);
   font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); cursor: pointer;
   transition: background var(--duration-fast);
 }
@@ -1022,7 +1142,7 @@ button, input, textarea { font: inherit; color: inherit; }
 /* ---------- Grabar con el GPS ---------- */
 .rec-dot { display: inline-block; width: 10px; height: 10px; flex-shrink: 0; border-radius: var(--radius-round); background: var(--color-record); }
 .btn.rec-cta { display: inline-flex; align-items: center; gap: var(--space-8); }
-.btn.rec-cta .rec-dot { background: var(--color-white); }
+.btn.rec-cta .rec-dot { background: var(--color-on-accent); }
 
 .rec-start h2 { margin: var(--space-18) 0 var(--space-14); font-size: var(--font-size-2xl); }
 .rec-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-8); }
@@ -1032,7 +1152,7 @@ button, input, textarea { font: inherit; color: inherit; }
   background: var(--color-surface); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); cursor: pointer;
 }
 .rec-acts button i { width: 9px; height: 9px; border-radius: var(--radius-round); background: var(--ac); }
-.rec-acts button[aria-checked="true"] { border-color: var(--ac); background: color-mix(in srgb, var(--ac) 8%, var(--color-white)); }
+.rec-acts button[aria-checked="true"] { border-color: var(--ac); background: color-mix(in srgb, var(--ac) 8%, var(--color-surface)); }
 
 .rec-gps { display: flex; align-items: center; gap: var(--space-8); margin: var(--space-16) 0; font-size: var(--font-size-sm); color: var(--color-text-muted); }
 .rec-gps i { width: 9px; height: 9px; flex-shrink: 0; border-radius: var(--radius-round); background: var(--color-gps-wait); }
@@ -1045,7 +1165,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .rec-go {
   display: flex; align-items: center; justify-content: center; gap: var(--space-10);
   width: 100%; height: 56px; border: none; border-radius: var(--radius-3xl);
-  background: var(--color-text); color: var(--color-white); font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); cursor: pointer;
+  background: var(--color-text); color: var(--color-on-inverse); font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); cursor: pointer;
 }
 .rec-go:disabled { opacity: 0.4; cursor: default; }
 .rec-hint { margin: var(--space-10) 0 0; font-size: var(--font-size-xs); color: var(--color-text-muted); text-align: center; }
@@ -1066,8 +1186,8 @@ button, input, textarea { font: inherit; color: inherit; }
 .rec-grid span { font-size: var(--font-size-xs); color: var(--color-text-muted); }
 .rec-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); }
 .rec-btn { height: 52px; border: none; border-radius: var(--radius-2xl); background: var(--color-surface-muted); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); cursor: pointer; }
-.rec-btn.resume { background: var(--color-accent); color: var(--color-white); }
-.rec-btn.finish { background: var(--color-text); color: var(--color-white); }
+.rec-btn.resume { background: var(--color-accent); color: var(--color-on-accent); }
+.rec-btn.finish { background: var(--color-text); color: var(--color-on-inverse); }
 .rec-discard { display: block; margin: var(--space-14) auto 0; color: var(--color-danger); }
 
 /* Barra en el inicio mientras se graba */

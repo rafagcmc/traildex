@@ -15,7 +15,7 @@ const CHEVRON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" ari
 
 
 // Insignia hexagonal con una montaña: el mismo dibujo que las insignias de la colección
-const ICON_BADGE = `<svg class="cc-icon" width="40" height="44" viewBox="0 0 104 112" aria-hidden="true"><polygon points="52,4 97,30 97,82 52,108 7,82 7,30" fill="#e8890c"/><polygon points="52,13 89,34.5 89,77.5 52,99 15,77.5 15,34.5" fill="#fff4d6"/><path d="M26 74 L42 50 L50 60 L62 40 L80 74 Z" fill="#e8890c"/></svg>`;
+const ICON_BADGE = `<svg class="cc-icon" width="40" height="44" viewBox="0 0 104 112" aria-hidden="true"><polygon style="fill:var(--color-accent)" points="52,4 97,30 97,82 52,108 7,82 7,30"/><polygon style="fill:var(--color-tier-gold-soft)" points="52,13 89,34.5 89,77.5 52,99 15,77.5 15,34.5"/><path style="fill:var(--color-accent)" d="M26 74 L42 50 L50 60 L62 40 L80 74 Z"/></svg>`;
 
 // Resumen de la colección para la tarjeta de inicio: países y regiones (insignias) visitados
 export function collectionSummary(routes) {

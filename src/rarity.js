@@ -14,10 +14,10 @@ import { dayRanges } from "./stages.js";
 import { fmtM } from "./format.js";
 
 export const RARITIES = [
-  { id: "common", name: "Common", color: "#7d8681", soft: "#f2f3f1" },
-  { id: "rare", name: "Rare", color: "#2f7bbf", soft: "#e9f2fa" },
-  { id: "epic", name: "Epic", color: "#7a4cc2", soft: "#f1ebfa" },
-  { id: "legendary", name: "Legendary", color: "#c98a12", soft: "#fdf3dc" },
+  { id: "common", name: "Common", color: "var(--color-rarity-common)", soft: "var(--color-rarity-common-soft)" },
+  { id: "rare", name: "Rare", color: "var(--color-rarity-rare)", soft: "var(--color-rarity-rare-soft)" },
+  { id: "epic", name: "Epic", color: "var(--color-rarity-epic)", soft: "var(--color-rarity-epic-soft)" },
+  { id: "legendary", name: "Legendary", color: "var(--color-rarity-legendary)", soft: "var(--color-rarity-legendary-soft)" },
 ];
 
 // Km-esfuerzo del día más duro a partir del cual sube la rareza
@@ -68,4 +68,4 @@ export function rarityOf(route) {
 // Diamantes que marcan la rareza (1 a 4), del color de la rareza
 export const gems = (level, color) =>
   `<span class="gems" aria-hidden="true">${Array.from({ length: 4 }, (_, i) =>
-    `<svg viewBox="0 0 10 10" width="9" height="9"><path d="M5 0.6 9.4 5 5 9.4 0.6 5Z" fill="${i <= level ? color : "none"}" stroke="${color}" stroke-width="1.2" opacity="${i <= level ? 1 : 0.35}"/></svg>`).join("")}</span>`;
+    `<svg viewBox="0 0 10 10" width="9" height="9"><path d="M5 0.6 9.4 5 5 9.4 0.6 5Z" style="fill:${i <= level ? color : "none"};stroke:${color}" stroke-width="1.2" opacity="${i <= level ? 1 : 0.35}"/></svg>`).join("")}</span>`;

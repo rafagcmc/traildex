@@ -43,7 +43,7 @@ function artSvg(route, color) {
     const lo = Math.min(...es), hi = Math.max(...es);
     const y = (e) => ART_H - 6 - ((e - lo) / (hi - lo || 1)) * (ART_H * 0.45);
     const line = prof.map((p, i) => `${i ? "L" : "M"}${((p.d / maxD) * ART_W).toFixed(1)} ${y(p.e).toFixed(1)}`).join(" ");
-    profile = `<path d="${line} L${ART_W} ${ART_H} L0 ${ART_H} Z" fill="${color}" opacity="0.13"/>`;
+    profile = `<path style="fill:${color}" d="${line} L${ART_W} ${ART_H} L0 ${ART_H} Z" opacity="0.13"/>`;
   }
 
   // Forma de la ruta encajada con margen
@@ -61,8 +61,8 @@ function artSvg(route, color) {
 
   return `<svg viewBox="0 0 ${ART_W} ${ART_H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
     ${profile}
-    <path d="${d}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="${sx}" cy="${sy}" r="3" fill="#fff" stroke="${color}" stroke-width="1.6"/>
-    <circle cx="${ex}" cy="${ey}" r="3" fill="${color}"/>
+    <path style="stroke:${color}" d="${d}" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle style="fill:var(--color-surface);stroke:${color}" cx="${sx}" cy="${sy}" r="3" stroke-width="1.6"/>
+    <circle style="fill:${color}" cx="${ex}" cy="${ey}" r="3"/>
   </svg>`;
 }
