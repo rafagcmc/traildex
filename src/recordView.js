@@ -31,22 +31,36 @@ function gpsLine(gps) {
 const webNote = () => isNativeApp() ? "" : `
   <p class="rec-note">On the web, <b>keep the screen on</b> and this page open: if the screen turns off, the browser stops receiving GPS. The Android app keeps recording with the screen off.</p>`;
 
+// The GPS line is a chip over the Record tab's map (#recGps in index.html)
+function showGps(g) {
+  const chip = document.getElementById("recGps");
+  if (!chip) return;
+  chip.className = `rec-gps-chip rec-gps ${g.cls}`;
+  if (chip.textContent !== g.text) chip.innerHTML = `<i></i><span>${esc(g.text)}</span>`;
+}
+
 export function renderRecordStart(panel, { gps, activity }, h) {
   const g = gpsLine(gps);
+  showGps(g);
   panel.innerHTML = `
     <div class="rec-start">
-      <h2>Record a route</h2>
       <div class="rec-acts" role="radiogroup" aria-label="Activity">
         ${Object.entries(ACTIVITIES).map(([k, a]) => `
           <button role="radio" aria-checked="${k === activity}" data-act="${k}" style="--ac:${a.color}">
-            <i></i>${a.label}
+            ${a.label}
           </button>`).join("")}
       </div>
-      <div class="rec-gps ${g.cls}"><i></i><span>${esc(g.text)}</span></div>
+      <div class="rec-panel">
+        <span class="rec-label">Time</span>
+        <div class="rec-clock">0:00:00</div>
+        <div class="rec-grid two">
+          <div><strong>0.00</strong><span>km</span></div>
+          <div><strong>+0</strong><span>m gain</span></div>
+        </div>
+      </div>
       ${gps.error === "denied" ? `<p class="rec-note">Allow location for Traildex in ${isNativeApp() ? `the settings (<button class="link" data-action="settings">open settings</button>)` : "the browser settings (the padlock next to the address)"} and try again.</p>` : ""}
-      <button class="rec-go" data-action="start" ${gps.error ? "disabled" : ""}>
-        <span class="rec-dot"></span>Start
-      </button>
+      <button class="rec-go" data-action="start" aria-label="Start recording" ${gps.error ? "disabled" : ""}><span></span></button>
+      <p class="rec-go-label">Start</p>
       ${gps.acc == null && !gps.error ? `<p class="rec-hint">You can start now: points are saved as soon as there is a signal.</p>` : ""}
       ${webNote()}
     </div>`;
@@ -69,15 +83,16 @@ export function renderRecording(panel, rec, h) {
   if (!panel.querySelector(".rec-live")) {
     panel.innerHTML = `
       <div class="rec-live">
-        <div class="rec-status"><span class="rec-dot"></span><strong data-f="status"></strong><span class="chip"><i style="background:${a.color}"></i>${esc(a.label)}</span></div>
-        <div class="rec-clock" data-f="clock"></div>
-        <div class="rec-grid">
-          <div><strong data-f="km"></strong><span>km</span></div>
-          <div><strong data-f="gain"></strong><span>m gain</span></div>
-          <div><strong data-f="ele"></strong><span>m altitude</span></div>
-          <div><strong data-f="speed"></strong><span>km/h avg</span></div>
+        <div class="rec-panel">
+          <div class="rec-status"><span class="rec-dot"></span><strong data-f="status"></strong><span class="chip"><i style="background:${a.color}"></i>${esc(a.label)}</span></div>
+          <div class="rec-clock" data-f="clock"></div>
+          <div class="rec-grid">
+            <div><strong data-f="km"></strong><span>km</span></div>
+            <div><strong data-f="gain"></strong><span>m gain</span></div>
+            <div><strong data-f="ele"></strong><span>m altitude</span></div>
+            <div><strong data-f="speed"></strong><span>km/h avg</span></div>
+          </div>
         </div>
-        <div class="rec-gps" data-f="gps"><i></i><span></span></div>
         <div class="rec-actions">
           <button class="rec-btn" data-action="toggle"></button>
           <button class="rec-btn finish" data-action="finish">Finish</button>
@@ -96,9 +111,7 @@ export function renderRecording(panel, rec, h) {
   set("gain", s.gainM == null ? "—" : fmtM(s.gainM));
   set("ele", last?.ele == null ? "—" : fmtM(last.ele));
   set("speed", speed == null ? "—" : oneDecimal.format(speed));
-  const gpsEl = panel.querySelector("[data-f=gps]");
-  gpsEl.className = `rec-gps ${g.cls}`;
-  gpsEl.querySelector("span").textContent = g.text;
+  showGps(g);
   const toggle = panel.querySelector("[data-action=toggle]");
   toggle.textContent = paused ? "Resume" : "Pause";
   toggle.classList.toggle("resume", paused);

@@ -92,6 +92,14 @@ const CONTRAST_PAIRS = [
   ["--color-danger", "--color-surface"],
   ["--color-record-text", "--color-record-surface"],
   ["--color-gold-text", "--color-gold-surface"],
+  // Profile and Record pages, panels, the tab bar and the orange summary (premium-look.md)
+  ["--color-text", "--color-page"],
+  ["--color-text-muted", "--color-page"],
+  ["--color-text", "--color-panel"],
+  ["--color-text-muted", "--color-panel"],
+  ["--color-tab-active", "--color-page"],
+  ["--color-tab-active", "--color-panel"],
+  ["--color-on-hero", "--color-hero"],
   ...RARITIES.flatMap((r) => [
     [`--color-rarity-${r}`, "--color-surface"],
     [`--color-rarity-${r}`, `--color-rarity-${r}-soft`],

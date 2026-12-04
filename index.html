@@ -22,9 +22,6 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>Traildex</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="map"></div>
@@ -72,10 +69,16 @@
       <div id="routesPage" class="page-body" hidden aria-label="Routes"></div>
       <div id="profilePage" class="page-body" hidden aria-label="Profile"></div>
       <div id="recordPage" class="page-body" hidden aria-label="Record">
-        <div id="recMap" class="rec-map"></div>
+        <header class="page-head"><h1 class="large-title">Record</h1></header>
+        <div class="rec-map-wrap">
+          <div id="recMap" class="rec-map"></div>
+          <div id="recGps" class="rec-gps-chip" aria-live="polite"></div>
+        </div>
         <div id="recBody"></div>
       </div>
     </section>
+    <!-- Compact title bar (mobile): shows the page title once its large title scrolls away (src/largeTitle.js) -->
+    <div id="titlebar" aria-hidden="true"><span></span></div>
     <div id="toast" role="alert" hidden></div>
     <button id="achToast" type="button" aria-live="polite" hidden></button>
 
