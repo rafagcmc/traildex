@@ -122,16 +122,7 @@ map.on("load", () => {
     paint: { "circle-radius": 6, "circle-color": "#e8890c", "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } }); // tokens: exempt (map stays light by design)
 
   // Grabación en curso: la línea que vas dejando y tu posición
-  map.addSource("rec", { type: "geojson", data: emptyCollection() });
-  map.addSource("me", { type: "geojson", data: emptyCollection() });
-  map.addLayer({ id: "rec-casing", type: "line", source: "rec", layout: lineLayout,
-    paint: { "line-color": "#ffffff", "line-width": 8 } }); // tokens: exempt (map stays light by design)
-  map.addLayer({ id: "rec-line", type: "line", source: "rec", layout: lineLayout,
-    paint: { "line-color": "#e8890c", "line-width": 5 } }); // tokens: exempt (map stays light by design)
-  map.addLayer({ id: "me-halo", type: "circle", source: "me",
-    paint: { "circle-radius": ["get", "halo"], "circle-color": "#2b6cb0", "circle-opacity": 0.12, "circle-pitch-alignment": "map" } }); // tokens: exempt (map stays light by design)
-  map.addLayer({ id: "me", type: "circle", source: "me",
-    paint: { "circle-radius": 7, "circle-color": "#2b6cb0", "circle-stroke-color": "#ffffff", "circle-stroke-width": 3 } }); // tokens: exempt (map stays light by design)
+  addRecordingLayers(map);
 
   // Pulsar una chincheta abre su ruta
   map.on("click", "starts", (e) => {
@@ -143,6 +134,21 @@ map.on("load", () => {
 
   refreshMap(); // por si las rutas se cargaron antes que el mapa
 });
+
+// The line being recorded and your position. Drawn on the globe and on the Record tab's map.
+function addRecordingLayers(target) {
+  const lineLayout = { "line-join": "round", "line-cap": "round" };
+  target.addSource("rec", { type: "geojson", data: emptyCollection() });
+  target.addSource("me", { type: "geojson", data: emptyCollection() });
+  target.addLayer({ id: "rec-casing", type: "line", source: "rec", layout: lineLayout,
+    paint: { "line-color": "#ffffff", "line-width": 8 } }); // tokens: exempt (map stays light by design)
+  target.addLayer({ id: "rec-line", type: "line", source: "rec", layout: lineLayout,
+    paint: { "line-color": "#e8890c", "line-width": 5 } }); // tokens: exempt (map stays light by design)
+  target.addLayer({ id: "me-halo", type: "circle", source: "me",
+    paint: { "circle-radius": ["get", "halo"], "circle-color": "#2b6cb0", "circle-opacity": 0.12, "circle-pitch-alignment": "map" } }); // tokens: exempt (map stays light by design)
+  target.addLayer({ id: "me", type: "circle", source: "me",
+    paint: { "circle-radius": 7, "circle-color": "#2b6cb0", "circle-stroke-color": "#ffffff", "circle-stroke-width": 3 } }); // tokens: exempt (map stays light by design)
+}
 
 function emptyCollection() {
   return { type: "FeatureCollection", features: [] };
@@ -163,6 +169,18 @@ const ui = {
 };
 
 const panel = document.getElementById("panel");
+// Profile and Record are full pages, without the globe behind (docs/specs/tab-bar.md)
+const pageEl = document.getElementById("page");
+const profilePage = document.getElementById("profilePage");
+const recordPage = document.getElementById("recordPage");
+const recBody = document.getElementById("recBody");
+
+function showPage(which) {
+  pageEl.hidden = false;
+  profilePage.hidden = which !== profilePage;
+  recordPage.hidden = which !== recordPage;
+  pageEl.scrollTop = 0;
+}
 const sheet = initSheet(document.getElementById("sheet"), document.querySelector(".sheet-handle"));
 
 // ======================= Navigation: tab bar and history =======================
@@ -208,6 +226,7 @@ function goUp() {
 
 function leaveTab(tab) {
   if (tab === "collection") albumEl.hidden = true;
+  if (tab === "profile" || tab === "record") pageEl.hidden = true;
   if (tab === "record" && !rec.active) rec.unwatch(); // sin grabar no hace falta seguir escuchando el GPS
 }
 
@@ -771,32 +790,50 @@ let follow = { on: true, pausedUntil: 0, centered: false };
 
 function showRecord() {
   track({ tab: "record" });
-  selectedId = null;
-  refreshMap();
   ui.screen = "record";
-  panel.scrollTop = 0;
-  panel.innerHTML = "";
+  showPage(recordPage);
+  recBody.innerHTML = "";
   follow = { on: true, pausedUntil: 0, centered: false };
+  ensureRecMap();
   rec.watch(); // empieza a buscar señal ya, para que esté lista al pulsar Empezar
-  if (sheet.isMobile()) sheet.setState(1);
   drawRecord();
+  drawRecordingOnMap();
+}
+
+// The Record tab's own map: a flat street map that follows you, with the recorded line.
+// Created the first time the tab opens; MapLibre needs a visible container to size itself.
+let recMap = null;
+function ensureRecMap() {
+  if (recMap) return recMap.resize();
+  recMap = new MapLibreMap({
+    container: "recMap",
+    style: "https://tiles.openfreemap.org/styles/liberty",
+    center: map.getCenter(),
+    zoom: 3,
+    attributionControl: { compact: true },
+  });
+  recMap.on("load", () => {
+    addRecordingLayers(recMap);
+    drawRecordingOnMap();
+  });
+  recMap.on("dragstart", (e) => { if (e.originalEvent) follow.pausedUntil = Date.now() + 20000; });
 }
 
 function drawRecord() {
   const h = {
     onActivity: (a) => { ui.recActivity = a; drawRecord(); },
-    onStart: (a) => { rec.start(a); panel.innerHTML = ""; drawRecord(); },
+    onStart: (a) => { rec.start(a); recBody.innerHTML = ""; drawRecord(); },
     onPause: () => rec.pause(),
     onResume: () => rec.resume(),
     onFinish: finishRecording,
     onSettings: openLocationSettings,
   };
-  if (rec.active) renderRecording(panel, rec, h);
-  else renderRecordStart(panel, { gps: rec.gps, activity: ui.recActivity }, h);
-  const discard = panel.querySelector("[data-action=discard]");
+  if (rec.active) renderRecording(recBody, rec, h);
+  else renderRecordStart(recBody, { gps: rec.gps, activity: ui.recActivity }, h);
+  const discard = recBody.querySelector("[data-action=discard]");
   if (!discard && rec.active) {
-    panel.querySelector(".rec-live")?.insertAdjacentHTML("beforeend", `<button class="link rec-discard" data-action="discard">Discard recording</button>`);
-    panel.querySelector("[data-action=discard]").onclick = async () => {
+    recBody.querySelector(".rec-live")?.insertAdjacentHTML("beforeend", `<button class="link rec-discard" data-action="discard">Discard recording</button>`);
+    recBody.querySelector("[data-action=discard]").onclick = async () => {
       if (!confirm("Discard this recording? The recorded points will be lost.")) return;
       await rec.discard();
       showRecord();
@@ -821,29 +858,34 @@ function onRecordingChange() {
 setInterval(() => rec.state?.status === "recording" && onRecordingChange(), 1000);
 
 function drawRecordingOnMap() {
-  if (!map.getSource("rec")) return;
   const pts = rec.state?.points ?? [];
-  map.getSource("rec").setData(pts.length > 1
+  const line = pts.length > 1
     ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts.map((p) => [p.lon, p.lat]) } }
-    : emptyCollection());
+    : emptyCollection();
   const last = rec.gps.last;
-  const showMe = last && (rec.active || ui.screen === "record");
-  map.getSource("me").setData(showMe ? {
+  const me = (show) => show ? {
     type: "Feature", properties: { halo: Math.min(40, Math.max(10, (rec.gps.acc ?? 10) / 2)) },
     geometry: { type: "Point", coordinates: [last.lon, last.lat] },
-  } : emptyCollection());
+  } : emptyCollection();
+  // The globe shows a recording in progress; the Record tab's map also shows you before you start
+  if (map.getSource("rec")) {
+    map.getSource("rec").setData(line);
+    map.getSource("me").setData(me(last && rec.active));
+  }
+  if (!recMap?.getSource("rec")) return;
+  recMap.getSource("rec").setData(line);
+  recMap.getSource("me").setData(me(last));
   // La cámara te sigue, salvo un rato después de que muevas tú el mapa
-  if (showMe && ui.screen === "record" && Date.now() > follow.pausedUntil) {
+  if (last && ui.screen === "record" && Date.now() > follow.pausedUntil) {
     if (!follow.centered) {
       follow.centered = true;
-      map.flyTo({ center: [last.lon, last.lat], zoom: 15.5, pitch: 0, bearing: 0, padding: mapPadding(), duration: 1500 });
+      recMap.flyTo({ center: [last.lon, last.lat], zoom: 15.5, duration: 1500 });
     } else if (follow.last !== last) {
-      map.easeTo({ center: [last.lon, last.lat], padding: mapPadding(), duration: 800 });
+      recMap.easeTo({ center: [last.lon, last.lat], duration: 800 });
     }
     follow.last = last;
   }
 }
-map.on("dragstart", (e) => { if (e.originalEvent) follow.pausedUntil = Date.now() + 20000; });
 
 async function finishRecording() {
   rec.pause(); // el reloj se para mientras rellenas los datos
@@ -1027,11 +1069,8 @@ async function init() {
 function showProfile() {
   track({ tab: "profile" });
   ui.screen = "profile";
-  ui.folderId = undefined;
-  selectedId = null;
-  refreshMap();
-  panel.scrollTop = 0;
-  renderProfile(panel, {
+  showPage(profilePage);
+  renderProfile(profilePage, {
     routes,
     hasDemo: routes.some((r) => r.demo),
     canExport: routes.some((r) => !r.demo),
@@ -1043,7 +1082,7 @@ function showProfile() {
 
 // Profile counts countries, which are worked out in the background after a route is added
 function updateProfileCounts() {
-  if (ui.screen === "profile") updateProfileCountries(panel, routes);
+  if (ui.screen === "profile") updateProfileCountries(profilePage, routes);
 }
 
 init();

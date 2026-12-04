@@ -901,10 +901,42 @@ button, input, textarea { font: inherit; color: inherit; }
 /* Desktop: the tab bar floats over the top left of the collection; its content starts below it */
 @media (min-width: 721px) {
   #album { padding-top: calc(var(--space-24) + var(--tabbar-h) + var(--space-12)); }
+  #page { padding-top: calc(var(--space-24) + var(--tabbar-h) + var(--space-12)); }
+}
+
+/* ---------- Full pages: Profile and Record tabs (no globe behind) ---------- */
+#page {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  overflow-y: auto;
+  background: var(--color-surface);
+}
+#page[hidden], .page-body[hidden] { display: none; }
+.page-body {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--space-24) var(--space-20);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-18);
+}
+#recBody { display: flex; flex-direction: column; gap: var(--space-14); }
+.rec-map {
+  height: 280px;
+  flex-shrink: 0;
+  border-radius: var(--radius-3xl);
+  overflow: hidden;
+  background: var(--color-map);
+  box-shadow: var(--shadow-sm);
 }
 
 /* ================= Móvil ================= */
 @media (max-width: 720px) {
+  #page { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+  .page-body { padding: var(--space-20) var(--space-16); }
+  .rec-map { height: 34dvh; }
+
   /* Tab bar fixed at the bottom; the sheet and the collection end above it */
   #tabbar {
     position: fixed;
