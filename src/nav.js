@@ -3,13 +3,14 @@
 // pushes or replaces them, and turns the entry from a popstate back into a screen.
 //
 // An entry is a plain object that history.pushState can store:
-//   { tab: "globe" }                                  home (route list and folders)
-//   { tab: "globe", folder: "id" | null }             a folder (null = "No folder")
-//   { tab: "globe", folder?, route: "id" }            route detail (folder = where it was opened)
+//   { tab: "globe" }                                  the globe on its own
+//   { tab: "globe", folder?, route: "id" }            route detail on the globe (folder = where it was opened)
+//   { tab: "routes" }                                 route list and folders
+//   { tab: "routes", folder: "id" | null }            a folder (null = "No folder")
 //   { tab: "collection", view, rarity, continent, iso, regionId }
 //   { tab: "record" }  { tab: "profile" }
 
-export const TABS = ["globe", "collection", "record", "profile"];
+export const TABS = ["collection", "routes", "globe", "record", "profile"];
 
 // Collection fields that are a level (pushed); view and rarity are filters (replaced)
 const COLLECTION_LEVELS = ["continent", "iso", "regionId"];
@@ -24,12 +25,16 @@ const isId = (v) => typeof v === "string" && v.length > 0;
  */
 export function entryFor(screen = {}) {
   const tab = TABS.includes(screen.tab) ? screen.tab : "globe";
+  const hasFolder = isId(screen.folder) || screen.folder === null;
   if (tab === "globe") {
     const entry = { tab };
-    if (isId(screen.folder) || screen.folder === null) entry.folder = screen.folder;
-    if (isId(screen.route)) entry.route = screen.route;
+    if (isId(screen.route)) {
+      if (hasFolder) entry.folder = screen.folder;
+      entry.route = screen.route;
+    }
     return entry;
   }
+  if (tab === "routes") return hasFolder ? { tab, folder: screen.folder } : { tab };
   if (tab === "collection") {
     const entry = { tab };
     for (const [key, fallback] of Object.entries(COLLECTION_DEFAULTS)) {

@@ -169,14 +169,17 @@ const ui = {
 };
 
 const panel = document.getElementById("panel");
+const sheetEl = document.getElementById("sheet");
 // Profile and Record are full pages, without the globe behind (docs/specs/tab-bar.md)
 const pageEl = document.getElementById("page");
 const profilePage = document.getElementById("profilePage");
 const recordPage = document.getElementById("recordPage");
+const routesPage = document.getElementById("routesPage");
 const recBody = document.getElementById("recBody");
 
 function showPage(which) {
   pageEl.hidden = false;
+  routesPage.hidden = which !== routesPage;
   profilePage.hidden = which !== profilePage;
   recordPage.hidden = which !== recordPage;
   pageEl.scrollTop = 0;
@@ -208,10 +211,10 @@ function track(screen) {
   markTab();
 }
 
-// The level above a screen inside the Globe tab: route → its folder (or home), folder → home
+// The level above a route or a folder: route → its folder (or the route list), folder → the list
 function upOf(entry) {
-  if (entry.route) return "folder" in entry ? { tab: "globe", folder: entry.folder } : { tab: "globe" };
-  return { tab: "globe" };
+  if (entry.route && "folder" in entry) return { tab: "routes", folder: entry.folder };
+  return { tab: "routes" };
 }
 
 // In-app back buttons (route detail, folder): same result as the system back button
@@ -226,7 +229,7 @@ function goUp() {
 
 function leaveTab(tab) {
   if (tab === "collection") albumEl.hidden = true;
-  if (tab === "profile" || tab === "record") pageEl.hidden = true;
+  if (tab === "routes" || tab === "profile" || tab === "record") pageEl.hidden = true;
   if (tab === "record" && !rec.active) rec.unwatch(); // sin grabar no hace falta seguir escuchando el GPS
 }
 
@@ -240,7 +243,8 @@ function markTab() {
 
 tabbar.addEventListener("click", (e) => {
   const tab = e.target.closest("[data-tab-target]")?.dataset.tabTarget;
-  if (tab === "globe") showHome();
+  if (tab === "globe") showGlobe();
+  else if (tab === "routes") showHome();
   else if (tab === "collection") {
     // From another tab the collection opens where you left it; tapping it again goes to its top
     if (current.tab === "collection") Object.assign(collection, { continent: null, iso: null, regionId: null });
@@ -270,13 +274,11 @@ function showEntry(entry) {
   if (entry.tab === "record") return showRecord();
   if (entry.tab === "profile") return showProfile();
   const folderOk = "folder" in entry && (entry.folder === null || folderById(entry.folder));
+  if (entry.tab === "routes") return folderOk ? showFolder(entry.folder) : showHome();
   const route = entry.route && routes.find((r) => r.id === entry.route);
-  if (route) {
-    ui.folderId = folderOk ? entry.folder : undefined;
-    return showDetail(route);
-  }
-  if (folderOk) return showFolder(entry.folder);
-  showHome();
+  if (!route) return showGlobe();
+  ui.folderId = folderOk ? entry.folder : undefined;
+  showDetail(route);
 }
 
 // Margen para encuadrar rutas: que no queden debajo del panel (izquierda en el
@@ -370,17 +372,27 @@ function setShown(list) {
   refreshMap();
 }
 
-function showHome(options = {}) {
+// The globe on its own: every route on the map, no panel over it
+function showGlobe() {
+  track({ tab: "globe" });
+  ui.screen = "globe";
+  ui.folderId = undefined;
   selectedId = null;
-  panel.scrollTop = 0;
+  sheetEl.hidden = true;
+  setShown(routes);
+}
+
+// Routes tab: the route list and the folders, as a full page
+function showHome(options = {}) {
   ui.folderId = undefined;
   ui.screen = "home";
-  track({ tab: "globe" });
-  renderHome(panel, { routes, folders, filters: ui.filters, tab: ui.tab, recBanner: recordingBanner(rec), ...options }, {
+  track({ tab: "routes" });
+  if (!options.keepScroll) showPage(routesPage);
+  renderHome(routesPage, { routes, folders, filters: ui.filters, tab: ui.tab, recBanner: recordingBanner(rec), ...options }, {
     onAdd: () => fileInput.click(),
     onRecord: showRecord,
     onOpen: showDetail,
-    onTab: (tab, opts) => { ui.tab = tab; showHome(opts); },
+    onTab: (tab, opts) => { ui.tab = tab; showHome({ ...opts, keepScroll: true }); },
     onVisibleChange: setShown,
     onOpenFolder: showFolder,
     onNewFolder: async () => {
@@ -393,12 +405,11 @@ function showHome(options = {}) {
 // id = carpeta, o null para las rutas "Sin carpeta"
 function showFolder(id) {
   ui.screen = "folder";
-  selectedId = null;
-  panel.scrollTop = 0;
   ui.folderId = id;
-  track({ tab: "globe", folder: id });
+  track({ tab: "routes", folder: id });
+  showPage(routesPage);
   const folder = id ? folderById(id) : null;
-  renderFolder(panel, { folder, routes: routes.filter((r) => (r.folderId ?? null) === id) }, {
+  renderFolder(routesPage, { folder, routes: routes.filter((r) => (r.folderId ?? null) === id) }, {
     onBack: () => { ui.tab = "folders"; goUp(); },
     onOpen: showDetail,
     onVisibleChange: setShown,
@@ -442,6 +453,7 @@ function showFolder(id) {
 function showDetail(route, { day = -1, editing = false, fly = true } = {}) {
   ui.screen = "detail";
   track({ tab: "globe", folder: ui.folderId, route: route.id });
+  sheetEl.hidden = false;
   selectedId = route.id;
   refreshMap();
   showStageOnMap(route, editing ? -1 : day);
@@ -778,7 +790,7 @@ document.addEventListener("keydown", (e) => {
     collection.continent = collection.data.countries.find((c) => c.iso === collection.iso)?.continent ?? null;
     collection.iso = null;
   } else if (collection.continent) collection.continent = null;
-  else return showHome();
+  else return showGlobe();
   track(collectionEntry());
   drawCollection();
 });
@@ -847,10 +859,10 @@ function onRecordingChange() {
   if (ui.screen === "record") drawRecord();
   else {
     // En el inicio, la barra "Grabando" lleva el tiempo y los km al día
-    const banner = panel.querySelector(".rec-banner");
+    const banner = routesPage.querySelector(".rec-banner");
     if (banner && rec.active) {
       banner.outerHTML = recordingBanner(rec);
-      panel.querySelector(".rec-banner").onclick = showRecord;
+      routesPage.querySelector(".rec-banner").onclick = showRecord;
     }
   }
   drawRecordingOnMap();
@@ -1027,7 +1039,7 @@ async function loadDemo() {
     await saveRoute(r);
   }
   routes.push(...added);
-  showHome();
+  showGlobe();
   map.flyTo({ center: [10, 25], zoom: 1.4, pitch: 0, bearing: 0, duration: 2000 }); // vista del globo entero
   for (const r of added) await ensureGeo(r);
   updateProfileCounts();
@@ -1056,7 +1068,7 @@ async function init() {
   // No esperamos al mapa: el panel aparece al instante y las rutas
   // se dibujan en cuanto el mapa termine de cargar (ver map.on("load"))
   history.replaceState({ ...current, upIsBack: false }, ""); // the first entry: back from here leaves the app
-  showHome();
+  showGlobe();
   // Una grabación a medias (la app se cerró o se recargó la página): se retoma
   if (await rec.restore()) showRecord();
   // Rutas guardadas antes de existir el álbum: calculamos su país y región poco a poco

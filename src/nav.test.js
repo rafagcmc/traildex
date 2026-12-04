@@ -20,12 +20,12 @@ test("tapping the tab that is already open does not push", () => {
 });
 
 test("opening a folder or a route pushes; re-rendering the same one does not", () => {
-  assert.equal(navStep({ tab: "globe" }, { tab: "globe", folder: "f1" }), "push");
-  assert.equal(navStep({ tab: "globe" }, { tab: "globe", folder: null }), "push"); // "No folder"
-  assert.equal(navStep({ tab: "globe", folder: "f1" }, { tab: "globe", folder: "f1", route: "r1" }), "push");
+  assert.equal(navStep({ tab: "routes" }, { tab: "routes", folder: "f1" }), "push");
+  assert.equal(navStep({ tab: "routes" }, { tab: "routes", folder: null }), "push"); // "No folder"
+  assert.equal(navStep({ tab: "routes", folder: "f1" }, { tab: "globe", folder: "f1", route: "r1" }), "push");
   assert.equal(navStep({ tab: "globe" }, { tab: "globe", route: "r1" }), "push");
   assert.equal(navStep({ tab: "globe", route: "r1" }, { tab: "globe", route: "r1" }), "none");
-  assert.equal(navStep({ tab: "globe", folder: "f1" }, { tab: "globe", folder: "f1" }), "none");
+  assert.equal(navStep({ tab: "routes", folder: "f1" }, { tab: "routes", folder: "f1" }), "none");
 });
 
 test("going home from a route inside the globe tab pushes", () => {
@@ -48,9 +48,11 @@ test("collection levels push; view and rarity filters replace", () => {
 test("every entry maps back to the same screen through history.state", () => {
   const screens = [
     { tab: "globe" },
-    { tab: "globe", folder: "f1" },
-    { tab: "globe", folder: null },
+    { tab: "routes" },
+    { tab: "routes", folder: "f1" },
+    { tab: "routes", folder: null },
     { tab: "globe", folder: "f1", route: "r1" },
+    { tab: "globe", folder: null, route: "r1" },
     { tab: "globe", route: "r1" },
     { tab: "collection", view: "map", continent: "Europe", iso: "ESP", regionId: "ESP-AN" },
     { tab: "collection", view: "cards", rarity: 3 },
@@ -74,5 +76,7 @@ test("unknown or missing history state is globe home", () => {
 test("entries drop fields that do not belong to their tab", () => {
   assert.deepEqual(entryFor({ tab: "profile", route: "r1" }), { tab: "profile" });
   assert.deepEqual(entryFor({ tab: "globe", view: "cards" }), { tab: "globe" });
+  assert.deepEqual(entryFor({ tab: "globe", folder: "f1" }), { tab: "globe" }); // a folder lives in Routes
+  assert.deepEqual(entryFor({ tab: "routes", route: "r1" }), { tab: "routes" }); // a route opens on the globe
   assert.equal(entryFor({ tab: "collection", view: "nope" }).view, "map");
 });

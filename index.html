@@ -37,13 +37,18 @@
     </aside>
 
     <!-- App navigation (docs/specs/tab-bar.md): bottom bar on mobile, a row above the panel on desktop.
+         Globe, the main tab, sits in the middle and stands out.
          main.js marks the open tab with aria-current and adds .recording to Record while recording. -->
     <nav id="tabbar" aria-label="Main">
       <button type="button" data-tab-target="collection">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m7.5 15.5 3-4.2 1.6 1.9 2.4-3.7 2 6z" fill="currentColor"/></svg>
         <span>Collection</span>
       </button>
-      <button type="button" data-tab-target="globe">
+      <button type="button" data-tab-target="routes">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></svg>
+        <span>Routes</span>
+      </button>
+      <button type="button" class="tab-main" data-tab-target="globe">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><ellipse cx="12" cy="12" rx="3.6" ry="8.5" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 12h17" stroke="currentColor" stroke-width="1.6"/></svg>
         <span>Globe</span>
       </button>
@@ -64,6 +69,7 @@
     <section id="album" hidden aria-label="Collection"></section>
     <!-- Full pages for the Profile and Record tabs: no globe behind them -->
     <section id="page" hidden>
+      <div id="routesPage" class="page-body" hidden aria-label="Routes"></div>
       <div id="profilePage" class="page-body" hidden aria-label="Profile"></div>
       <div id="recordPage" class="page-body" hidden aria-label="Record">
         <div id="recMap" class="rec-map"></div>

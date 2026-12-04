@@ -279,6 +279,7 @@ button, input, textarea { font: inherit; color: inherit; }
   overflow: hidden;
 }
 .sheet-handle { display: none; }
+#sheet[hidden] { display: none; } /* the Globe tab shows the globe alone until a route is open */
 
 /* ---------- Tab bar (docs/specs/tab-bar.md) ----------
    Desktop: a row above the panel, visible over the collection too. Mobile: fixed at the bottom. */
@@ -290,7 +291,7 @@ button, input, textarea { font: inherit; color: inherit; }
   height: var(--tabbar-h);
   z-index: 15;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-4);
   padding: var(--space-4);
   box-sizing: border-box;
@@ -320,6 +321,19 @@ button, input, textarea { font: inherit; color: inherit; }
 #tabbar button[aria-current="page"] { background: var(--color-surface-muted); color: var(--color-text); font-weight: var(--font-weight-semibold); }
 #tabbar svg { width: 22px; height: 22px; flex-shrink: 0; }
 #tabbar span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Globe: the main tab, in the middle, with its icon in a round accent button */
+#tabbar .tab-main svg {
+  width: 22px;
+  height: 22px;
+  padding: var(--space-4);
+  box-sizing: content-box;
+  border-radius: var(--radius-round);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: var(--shadow-md);
+}
+#tabbar .tab-main[aria-current="page"] { background: none; }
+#tabbar .tab-main[aria-current="page"] svg { box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 5px var(--color-accent); }
 /* Recording in progress: a red dot on the Record tab, whatever tab is open */
 .tab-rec-dot {
   display: none;
@@ -934,6 +948,8 @@ button, input, textarea { font: inherit; color: inherit; }
 /* ================= Móvil ================= */
 @media (max-width: 720px) {
   #page { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+  /* Globe's round button is larger and rises above the bar */
+  #tabbar .tab-main svg { width: 26px; height: 26px; padding: var(--space-10); margin-top: calc(-1 * var(--space-28)); }
   .page-body { padding: var(--space-20) var(--space-16); }
   .rec-map { height: 34dvh; }
 
