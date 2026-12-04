@@ -18,7 +18,7 @@ People hike once a week or less, so the app must reward that rhythm instead of p
 
 ## Phase 1 · UI that feels native
 
-- [ ] **1. Design tokens.** CSS custom properties for color (light + dark), type scale, spacing, radius, elevation and motion; migrate `style.css` to use them with no visual regressions. Foundation for everything below.
+- [x] **1. Design tokens.** CSS custom properties for color (light + dark), type scale, spacing, radius, elevation and motion; migrate `style.css` to use them with no visual regressions. Foundation for everything below. Specs: [design tokens](specs/design-tokens.md), [dark theme](specs/dark-theme.md). The map stays light in both themes by design.
 - [ ] **2. Mobile shell and navigation.** Bottom tab bar (Globe · Collection · Record · Profile), Android back button, safe areas and edge-to-edge, screen transitions.
 - [ ] **3. Card reveal.** After saving or importing a route: the new card appears with an animation that scales with rarity, plus haptic feedback in the Android app. Includes "share card as image".
 - [ ] **4. Stylized globe.** A custom MapLibre style that looks designed rather than like a satellite/atlas map, keeping terrain in route detail.

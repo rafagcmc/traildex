@@ -1,5 +1,5 @@
 # Spec · Dark theme (1b: interface)
-Status: approved · 2026-12-03 · amended 2026-12-03 (settings button with theme choice)
+Status: approved · 2026-12-03 · amended 2026-12-03 (settings button with theme choice) · amended 2026-12-04 (the map stays light; task 1c dropped)
 
 ## Problem
 Traildex only has a light palette. On a phone set to dark mode the app is a bright white screen at night, and the colors written in JS (rarity, medals, tiers, collection maps) cannot follow a theme because they are hex literals. Task 1a put every color of `style.css` behind `--color-*` tokens; this task gives those tokens a dark value and moves the JS colors onto them.
@@ -13,7 +13,7 @@ Traildex only has a light palette. On a phone set to dark mode the app is a brig
 - **Role names where a token flips.** Tokens named by value that play different roles (e.g. `--color-white`, used both as a surface and as text on a dark/accent fill) are split into role tokens (`--color-on-accent`, `--color-on-inverse`, `--color-surface`, …) so each can get its own dark value. In light every role token keeps its current value, so the light theme does not change.
 - **Cards and medals go dark too.** Rarity soft backgrounds, legendary art and frame gradients, card art, medals (including locked medals), achievement tiers and the collection maps (country/region shading and legend) all get dark values.
 - **Colors in JS become tokens.** Every color literal in `src/*.js` that ends up in the DOM or in inline SVG (`rarity.js`, `collectionView.js` tiers and `shade()`, `medals.js`, `cards.js`, `detail.js`, `ui.js`, the achievement toast in `main.js`) is replaced by a `var(--color-*)` string pointing to a new token defined in both themes, with the light value equal to today's literal. Where a value goes into an SVG presentation attribute, it moves to a `style="fill: …"`/`stroke` or a class if `var()` does not work there.
-- **Exempt JS colors.** Colors that feed MapLibre (layer paints in `main.js`, the activity colors in `activities.js`, which are also used for map lines) stay as literals until task 1c. Each such line ends with `// tokens: exempt`. At most 15 exempt JS lines.
+- **Exempt JS colors.** Colors that feed MapLibre (layer paints in `main.js`, the activity colors in `activities.js`, which are also used for map lines) stay as literals: the map stays light in both themes (decided 2026-12-04, task 1c dropped). Each such line ends with `// tokens: exempt`. At most 15 exempt JS lines.
 - **Browser chrome.** `color-scheme` is `light` in `:root` and `dark` in the dark block (native inputs, scrollbars). The `<meta name="theme-color">` follows the applied theme (the `--color-surface` value).
 - **Checks, in `src/tokens.test.js` (Check 3), logic as exported pure functions in `src/tokenLint.js`:**
   - `resolveTheme(pref, systemDark)` in `src/theme.js` is pure and unit-tested for the three choices and unknown values.
@@ -25,7 +25,7 @@ Traildex only has a light palette. On a phone set to dark mode the app is a brig
 - `AGENTS.md` Checks row 3 description becomes: "Design tokens in style.css and JS; text contrast in light and dark".
 
 ## Out of scope
-- The map: basemap style (OpenFreeMap), hillshade, route lines, markers and labels in MapLibre stay light until task 1c. In dark mode the globe is still the light map.
+- The map: basemap style (OpenFreeMap), hillshade, route lines, markers and labels in MapLibre stay light. In dark mode the globe is still the light map, by design (decided 2026-12-04: the light map reads well on a dark interface, so there is no dark map task).
 - A theme transition animation. Moving the picker to the Profile tab (task 2).
 - Fixing contrast problems that exist today in the light theme (they are listed as exceptions; possible follow-up).
 - New animations or a transition when the theme changes.
@@ -33,7 +33,7 @@ Traildex only has a light palette. On a phone set to dark mode the app is a brig
 ## Risks
 - **Light theme changes by accident** when splitting `--color-white` and moving JS colors. Limited by: every light value equals today's literal, and the before/after screenshot check.
 - **`var()` inside SVG attributes** may not resolve in every WebView. Limited by moving those values to `style` or classes; checked on the Android app or Chrome at 390 px.
-- **Mixed look until 1c**: dark UI over a light globe. Accepted; 1c follows.
+- **Mixed look**: dark UI over a light globe. Accepted as the final design (2026-12-04).
 - **Contrast pair list is hand-written**: a new text color added later is not covered unless someone adds its pair. The list lives next to the test so it is easy to extend.
 - **Dark mode needs JS**: without the inline script the app shows light. Accepted: the app does not run without JS anyway.
 - **Assumptions:** the light exceptions are the 11 pairs that fail today, each with its current ratio as floor; the dark block lives in `style.css`, not a separate file; activity colors stay the same in both themes for now.
@@ -46,5 +46,5 @@ Traildex only has a light palette. On a phone set to dark mode the app is a brig
 | 3 | CSS uses only tokens; dark block only redefines existing `--color-*` tokens; every listed pair reaches 4.5:1 in dark and its floor in light; no color literal in JS outside ≤15 exempt lines; each checker has passing and failing unit cases | `node --test src/tokens.test.js` exits 0 | cmd |
 | 4 | Check 3 description updated | `AGENTS.md` Checks row 3 reads "Design tokens in style.css and JS; text contrast in light and dark" | manual |
 | 5 | Light theme unchanged | `npm run dev` with sample routes, system theme light. Screenshots on `main` and on the branch at 390×844 and 1280×800 of: home, route detail, collection map, cards, achievements, record view. They look identical except for the home header (Export replaced by the gear button) | manual |
-| 6 | Dark theme complete | Same views with DevTools "Emulate prefers-color-scheme: dark" at 390×844 and 1280×800: no white or light-gray panels outside the map, all text readable, cards/medals/collection maps dark, native inputs and scrollbars dark. Toggling the emulation switches the open screen without a reload. The globe stays light (task 1c) | manual |
+| 6 | Dark theme complete | Same views with DevTools "Emulate prefers-color-scheme: dark" at 390×844 and 1280×800: no white or light-gray panels outside the map, all text readable, cards/medals/collection maps dark, native inputs and scrollbars dark. Toggling the emulation switches the open screen without a reload. The globe stays light (by design) | manual |
 | 7 | Settings and theme choice work | The gear button fits in the home header at 360, 390 and 1280 px wide without overflowing. In Settings, with the system in dark: pick Light, the app turns light at once and stays light after a reload. Pick Dark with the system in light: the app is dark. Pick System: it follows the system again, live. No light flash when loading in dark. With your own routes, "Export backup" downloads the same file as the old Export button | manual |
