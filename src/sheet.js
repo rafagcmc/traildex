@@ -11,11 +11,21 @@ export function initSheet(sheet, handle) {
   let state = 1;
   // The sheet sits on the tab bar (docs/specs/tab-bar.md): heights count from its top edge
   const room = () => innerHeight - (document.getElementById("tabbar")?.offsetHeight ?? 0);
-  const snaps = () => [104, Math.round(room() * 0.46), room() - 64];
+  // Low height ("peek", docs/specs/route-sheet.md): fits the route's .detail-peek block,
+  // capped at 40 % of the room; 104 px when the panel has no such block
+  const peek = () => {
+    const el = sheet.querySelector(".detail-peek");
+    if (!el) return 104;
+    const scroll = el.parentElement.scrollTop; // #panel scrolls inside the sheet
+    const bottom = el.getBoundingClientRect().bottom - sheet.getBoundingClientRect().top + scroll;
+    return Math.min(Math.round(bottom + 12), Math.round(room() * 0.4)); // 12 < the panel gap: no sliver of the next block
+  };
+  const snaps = () => [peek(), Math.round(room() * 0.46), room() - 64];
   const apply = (px) => sheet.style.setProperty("--sheet-h", `${px}px`);
 
   function setState(i) {
     state = i;
+    sheet.dataset.snap = i; // CSS shows the peek summary only at the low height
     apply(snaps()[i]);
   }
 
@@ -50,11 +60,13 @@ export function initSheet(sheet, handle) {
   handle.addEventListener("pointercancel", end);
 
   addEventListener("resize", () => setState(state));
+  document.fonts?.ready.then(() => setState(state)); // the peek block grows once Inter loads
   setState(state);
 
   return {
     isMobile: () => MOBILE.matches,
     setState,
+    state: () => state,
     // Altura que tendrá la hoja (sin esperar a que acabe la animación)
     height: () => (MOBILE.matches ? snaps()[state] : 0),
   };
