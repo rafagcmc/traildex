@@ -9,6 +9,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "./style.css";
 import { initTheme } from "./theme.js";
 import { renderProfile, updateProfileCountries } from "./profileView.js";
+import { initLargeTitles } from "./largeTitle.js";
 import { entryFor, navStep, parseEntry, sameEntry } from "./nav.js";
 import { parseTrack } from "./parseTrack.js";
 import { computeStats } from "./stats.js";
@@ -185,6 +186,7 @@ function showPage(which) {
   pageEl.scrollTop = 0;
 }
 const sheet = initSheet(document.getElementById("sheet"), document.querySelector(".sheet-handle"));
+const largeTitles = initLargeTitles(document.getElementById("titlebar"), [pageEl, document.getElementById("album")]);
 
 // ======================= Navigation: tab bar and history =======================
 // Every screen calls track() with its entry (see nav.js). A new place pushes a browser
@@ -206,9 +208,26 @@ function track(screen) {
     if (step === "push") history.pushState({ ...entry, upIsBack: sameEntry(current, upOf(entry)) }, "");
     else if (step === "replace") history.replaceState({ ...entry, upIsBack: history.state?.upIsBack ?? false }, "");
   }
-  if (entry.tab !== current.tab) leaveTab(current.tab);
+  const tabChanged = entry.tab !== current.tab;
+  if (tabChanged) leaveTab(current.tab);
   current = entry;
   markTab();
+  // After the screen is drawn: fade the new tab in, and reset the compact title bar
+  requestAnimationFrame(() => {
+    if (tabChanged) playScreenIn();
+    largeTitles.update();
+  });
+}
+
+// Tab change (docs/specs/premium-look.md): the new screen fades in with a short upward move
+function playScreenIn() {
+  const el = current.tab === "collection" ? albumEl
+    : current.tab === "globe" ? (sheetEl.hidden ? null : sheetEl)
+    : pageEl.querySelector(".page-body:not([hidden])");
+  if (!el) return;
+  el.classList.remove("screen-in");
+  void el.offsetWidth; // restart the animation
+  el.classList.add("screen-in");
 }
 
 // The level above a route or a folder: route → its folder (or the route list), folder → the list
@@ -285,7 +304,7 @@ function showEntry(entry) {
 // ordenador, hoja inferior en el móvil)
 function mapPadding() {
   return sheet.isMobile()
-    ? { top: 48, bottom: sheet.height() + tabbar.offsetHeight + 24, left: 32, right: 32 }
+    ? { top: 48, bottom: sheet.height() + sheet.space() + 24, left: 32, right: 32 }
     : { top: 80, bottom: 80, left: 420, right: 80 };
 }
 const fileInput = document.getElementById("fileInput");

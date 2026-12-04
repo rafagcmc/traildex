@@ -41,7 +41,7 @@ export function renderHome(panel, state, handlers) {
 
   panel.innerHTML = `
     <header class="panel-header">
-      <h1>Traildex</h1>
+      <h1 class="large-title">Routes</h1>
       <button class="btn secondary" data-action="add" title="Add a route from a GPX or KML file, or restore a backup">Import</button>
     </header>
     ${state.recBanner ?? ""}

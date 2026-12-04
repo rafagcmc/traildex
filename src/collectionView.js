@@ -189,6 +189,7 @@ function topBar(level, continent, country, view = "map") {
   const tabs = `<nav class="col-tabs">${VIEWS.map(([id, label]) =>
     `<button data-view="${id}"${id === view ? ' class="on" aria-current="page"' : ""}>${label}</button>`).join("")}</nav>`;
   return `
+    <header class="page-head"><h1 class="large-title">Collection</h1></header>
     <div class="col-top">
       ${tabs}
     </div>`;
