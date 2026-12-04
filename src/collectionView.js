@@ -23,16 +23,16 @@ import { hexMedal } from "./medals.js";
 
 // Niveles de insignia según el número de rutas en la región
 const TIERS = [
-  { min: 10, name: "Platinum", color: "#5f7d8c", bg: "#e8f0f3" },
-  { min: 5, name: "Gold", color: "#d9a21b", bg: "#fff4d6" },
-  { min: 2, name: "Silver", color: "#98a2aa", bg: "#eef1f3" },
-  { min: 1, name: "Bronze", color: "#b8763e", bg: "#f8eadf" },
+  { min: 10, name: "Platinum", color: "var(--color-tier-platinum)", bg: "var(--color-tier-platinum-soft)" },
+  { min: 5, name: "Gold", color: "var(--color-tier-gold)", bg: "var(--color-tier-gold-soft)" },
+  { min: 2, name: "Silver", color: "var(--color-tier-silver)", bg: "var(--color-tier-silver-soft)" },
+  { min: 1, name: "Bronze", color: "var(--color-tier-bronze)", bg: "var(--color-tier-bronze-soft)" },
 ];
 const tierOf = (n) => TIERS.find((t) => n >= t.min) ?? null;
 const nextTier = (n) => [...TIERS].reverse().find((t) => t.min > n) ?? null;
 
 // Color en el mapa: más intenso cuantas más rutas
-const shade = (n) => (n >= 5 ? "#e8890c" : n >= 2 ? "#f0a954" : n >= 1 ? "#f7cf9a" : "#e4e8e2");
+const shade = (n) => `var(--color-visits-${n >= 5 ? 5 : n >= 2 ? 2 : n >= 1 ? 1 : 0})`;
 
 // Encuadre de cada continente [oeste, sur, este, norte] y dónde va su nombre en el mapa mundi.
 // Se recorta a mano porque algunos países tienen territorios lejos (Francia en Sudamérica,
@@ -279,8 +279,8 @@ function countriesSvg(features, album, focus) {
       if (continent !== focus) { svg += `<path d="${pathOf(f)}" class="ctx"/>`; continue; }
       const count = routesOf.get(iso) ?? 0;
       svg += byIso.has(iso)
-        ? `<path d="${pathOf(f)}" fill="${shade(count)}" class="visited" data-country="${iso}" data-tip="${esc(routesTip(name, count))}"/>`
-        : `<path d="${pathOf(f)}" fill="${shade(0)}" class="muted" data-tip="${esc(routesTip(name, 0))}"/>`;
+        ? `<path d="${pathOf(f)}" style="fill:${shade(count)}" class="visited" data-country="${iso}" data-tip="${esc(routesTip(name, count))}"/>`
+        : `<path d="${pathOf(f)}" style="fill:${shade(0)}" class="muted" data-tip="${esc(routesTip(name, 0))}"/>`;
     }
   } else {
     // Mundo: los países de cada continente juntos en un <g>, que se ilumina y se pulsa entero
@@ -290,7 +290,7 @@ function countriesSvg(features, album, focus) {
         ? `${name} · ${plural(group.countries.length, "country", "countries")} · ${plural(continentRoutes(group).length, "route", "routes")}`
         : `${name} · not visited`;
       const paths = features.filter((f) => f.properties.continent === name)
-        .map((f) => `<path d="${pathOf(f)}" fill="${shade(routesOf.get(f.properties.iso) ?? 0)}"/>`).join("");
+        .map((f) => `<path d="${pathOf(f)}" style="fill:${shade(routesOf.get(f.properties.iso) ?? 0)}"/>`).join("");
       svg += `<g class="continent" data-continent="${esc(name)}" data-tip="${esc(tipText)}">${paths}</g>`;
     }
     for (const [name, { label }] of Object.entries(CONTINENTS)) {
@@ -301,11 +301,12 @@ function countriesSvg(features, album, focus) {
   if (focus) {
     // El recorte del continente se difumina en los bordes en vez de acabar en línea recta
     const x0 = ox - PAD, y0 = oy - PAD, w0 = (e - w) * k + 2 * PAD, h0 = (bottom - top) * k + 2 * PAD;
+    const opaque = "#fff"; // tokens: exempt (mask luminance, not a theme color)
     const fade = (id, x2, y2) => {
       const edge = (PAD / (x2 ? w0 : h0)).toFixed(3); // el difuminado ocupa solo el margen
       return `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">
-        <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="${edge}" stop-color="#fff"/>
-        <stop offset="${1 - edge}" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
+        <stop offset="0" stop-color="${opaque}" stop-opacity="0"/><stop offset="${edge}" stop-color="${opaque}"/>
+        <stop offset="${1 - edge}" stop-color="${opaque}"/><stop offset="1" stop-color="${opaque}" stop-opacity="0"/></linearGradient>`;
     };
     const mask = (id, grad) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="${x0}" y="${y0}" width="${w0}" height="${h0}">
       <rect x="${x0}" y="${y0}" width="${w0}" height="${h0}" fill="url(#${grad})"/></mask>`;
@@ -364,7 +365,7 @@ function regionsSvg(features, country, selectedId) {
       const region = country.regions.find((r) => r.id === id);
       const n = region?.routes.length ?? 0;
       const cls = [n ? "visited" : "", id === selectedId ? "selected" : ""].join(" ").trim();
-      return `<path d="${d}" data-region="${esc(id)}" data-tip="${esc(routesTip(region?.name ?? "", n))}" fill="${shade(n)}" class="${cls}"/>`;
+      return `<path d="${d}" data-region="${esc(id)}" data-tip="${esc(routesTip(region?.name ?? "", n))}" style="fill:${shade(n)}" class="${cls}"/>`;
     }).join("");
   };
 
@@ -492,7 +493,7 @@ function achievementTile(a, icon) {
     <article class="ach${a.done ? " done" : ""}" style="--rc:${r.color};--rs:${r.soft}">
       ${hexMedal({ color: r.color, soft: r.soft, icon, locked: !a.done, size: 52 })}
       <div class="ach-body">
-        <span class="ach-rarity">${gems(a.level, a.done ? r.color : "#b9c0b7")}${r.name}</span>
+        <span class="ach-rarity">${gems(a.level, a.done ? r.color : "var(--color-gem-locked)")}${r.name}</span>
         <strong>${esc(a.name)}</strong>
         <span class="ach-desc">${esc(a.desc)}</span>
         ${a.done

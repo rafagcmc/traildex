@@ -213,15 +213,15 @@ function profileSvg(profile, color, { splitsKm = [], highlight = null, tall = fa
     <svg class="profile${tall ? " tall" : ""}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Elevation profile">
       <defs>
         <linearGradient id="profileFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="${color}" stop-opacity="${dim}"/>
-          <stop offset="1" stop-color="${color}" stop-opacity="0.02"/>
+          <stop style="stop-color:${color}" offset="0" stop-opacity="${dim}"/>
+          <stop style="stop-color:${color}" offset="1" stop-opacity="0.02"/>
         </linearGradient>
         ${highlight ? `<clipPath id="dayClip"><rect x="${x(highlight[0])}" y="0" width="${(x(highlight[1]) - x(highlight[0])).toFixed(1)}" height="${H}"/></clipPath>` : ""}
       </defs>
       <path d="${line} L${W} ${H} L0 ${H} Z" fill="url(#profileFill)"/>
-      ${highlight ? `<path d="${line} L${W} ${H} L0 ${H} Z" fill="${color}" fill-opacity="0.3" clip-path="url(#dayClip)"/>` : ""}
-      ${splitsKm.map((km) => `<line x1="${x(km)}" y1="0" x2="${x(km)}" y2="${H}" stroke="#9AA19D" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`).join("")}
-      <path d="${line}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      ${highlight ? `<path style="fill:${color}" d="${line} L${W} ${H} L0 ${H} Z" fill-opacity="0.3" clip-path="url(#dayClip)"/>` : ""}
+      ${splitsKm.map((km) => `<line style="stroke:var(--color-text-faint)" x1="${x(km)}" y1="0" x2="${x(km)}" y2="${H}" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`).join("")}
+      <path style="stroke:${color}" d="${line}" fill="none" stroke-width="2" vector-effect="non-scaling-stroke"/>
     </svg>`;
 }
 

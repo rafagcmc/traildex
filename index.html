@@ -5,6 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Your diary of hikes, bike rides and Camino stages on a 3D globe." />
     <meta name="theme-color" content="#ffffff" />
+    <!-- Theme before the first paint (no light flash in dark mode); src/theme.js takes over after load -->
+    <script>
+      (function () {
+        var pref = "system";
+        try { pref = localStorage.getItem("traildex-theme") || "system"; } catch (e) {}
+        var dark = pref === "dark" || (pref !== "light" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        if (dark) document.querySelector('meta[name="theme-color"]').setAttribute("content", "#1c211e");
+      })();
+    </script>
     <!-- Instalable como app (PWA): icono, nombre y pantalla completa en el móvil -->
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
@@ -29,6 +39,7 @@
     <input id="fileInput" type="file" accept=".gpx,.kml,.json" hidden />
     <dialog id="routeDialog"></dialog>
     <dialog id="pickerDialog"></dialog>
+    <dialog id="settingsDialog"></dialog>
     <section id="album" hidden aria-label="Collection"></section>
     <div id="toast" role="alert" hidden></div>
     <button id="achToast" type="button" aria-live="polite" hidden></button>
