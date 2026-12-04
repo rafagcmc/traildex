@@ -432,6 +432,8 @@ button, input, textarea { font: inherit; color: inherit; }
 
 /* ---------- Detalle ---------- */
 .detail-title h2 { margin: 0 0 var(--space-8); font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); line-height: var(--line-height-tight); }
+.detail-peek { display: flex; flex-direction: column; flex-shrink: 0; gap: inherit; } /* same spacing as #panel on desktop and mobile */
+.peek-summary { display: none; margin: 0; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); color: var(--color-text); }
 .detail-title .meta { display: flex; align-items: center; gap: var(--space-8); font-size: var(--font-size-xs); color: var(--color-text-muted); }
 
 .chip {
@@ -982,6 +984,9 @@ button, input, textarea { font: inherit; color: inherit; }
     z-index: 5;
   }
   #sheet.dragging { transition: none; }
+  /* Low sheet over the globe (docs/specs/route-sheet.md): a one-line summary replaces the stat grid */
+  #sheet[data-snap="0"] .peek-summary { display: block; }
+  #sheet[data-snap="0"] .detail-peek { cursor: pointer; }
   .sheet-handle {
     display: flex;
     justify-content: center;

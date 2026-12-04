@@ -450,7 +450,7 @@ function showFolder(id) {
 }
 
 // view: { day: -1 (total) o índice del día, editing: modo editar etapas, fly: mover la cámara }
-function showDetail(route, { day = -1, editing = false, fly = true } = {}) {
+function showDetail(route, { day = -1, editing = false, fly = true, keepHeight = false } = {}) {
   ui.screen = "detail";
   track({ tab: "globe", folder: ui.folderId, route: route.id });
   sheetEl.hidden = false;
@@ -459,10 +459,6 @@ function showDetail(route, { day = -1, editing = false, fly = true } = {}) {
   showStageOnMap(route, editing ? -1 : day);
   showCursor(null);
   const days = dayRanges(route.points, route.stageStarts);
-  // En el móvil, al abrir una ruta la hoja se queda a media altura: ves la ruta y sus datos
-  if (fly && sheet.isMobile()) sheet.setState(1);
-  if (fly) panel.scrollTop = 0; // una ruta nueva se abre desde arriba
-  if (fly) flyToRoute(route, day >= 0 && days[day] ? route.points.slice(days[day].start, days[day].end + 1) : route.points);
 
   // "Volver" lleva a donde estabas: la carpeta abierta o la lista
   const inFolder = ui.folderId !== undefined;
@@ -478,7 +474,8 @@ function showDetail(route, { day = -1, editing = false, fly = true } = {}) {
     onBack: goUp,
     onEdit: () => editRoute(route),
     onDelete: () => removeRoute(route),
-    onSelectDay: (d) => showDetail(route, { day: d }),
+    onSelectDay: (d) => showDetail(route, { day: d, keepHeight: true }),
+    onPeekTap: () => { if (sheet.isMobile() && sheet.state() === 0) sheet.setState(1); },
     onEditStages: () => showDetail(route, { editing: true, fly: false }),
     onDoneStages: () => showDetail(route, { fly: false }),
     onHoverKm: (km) => showCursor(km === null ? null : route.points[indexAtKm(cum, km)]),
@@ -505,6 +502,16 @@ function showDetail(route, { day = -1, editing = false, fly = true } = {}) {
       await saveRoute(route);
     },
   });
+
+  // On mobile a route opens with the sheet low (docs/specs/route-sheet.md): the globe shows the
+  // route above it. Measured after rendering, and before flying so the camera frames the free space.
+  if (fly) panel.scrollTop = 0; // una ruta nueva se abre desde arriba
+  if (sheet.isMobile()) {
+    if (fly && !keepHeight) sheet.setState(0);
+    else if (editing && sheet.state() === 0) sheet.setState(1); // the stage editor needs the profile
+    else sheet.setState(sheet.state()); // re-measure the peek for the new content
+  }
+  if (fly) flyToRoute(route, day >= 0 && days[day] ? route.points.slice(days[day].start, days[day].end + 1) : route.points);
 }
 
 // ======================= Acciones =======================

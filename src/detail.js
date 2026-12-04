@@ -44,7 +44,10 @@ export async function renderDetail(panel, route, view, h) {
   const splitsKm = route.stageStarts.map((i) => cum[i]);
   const highlight = day ? [cum[day.start], cum[day.end]] : null;
 
+  // .detail-peek is what the low mobile sheet shows (docs/specs/route-sheet.md):
+  // back, name, meta line and a one-line summary that only shows at that height
   panel.innerHTML = `
+    <div class="detail-peek">
     ${backButton(view.editing ? "Back to route" : view.backLabel)}
     <div class="detail-title">
       <h2>${esc(route.name)}</h2>
@@ -54,6 +57,8 @@ export async function renderDetail(panel, route, view, h) {
         <span>${multiDay ? `${days.length} days · ` : ""}${fmtDate(route.date, true)}</span>
       </div>
       ${view.folderName ? `<div class="meta folder-meta">${ICON_FOLDER}<span>${esc(view.folderName)}</span></div>` : ""}
+    </div>
+    ${view.editing ? "" : `<p class="peek-summary">${esc([fmtKm(s.distanceKm), fmtDuration(duration), meters(s.gainM, "+")].join(" · "))}</p>`}
     </div>
     ${view.editing ? editorHtml(route, days, cum, profile, splitsKm, activity.color) : `
       ${multiDay ? dayTabsHtml(days.length, view.day) : ""}
@@ -96,6 +101,8 @@ export async function renderDetail(panel, route, view, h) {
 
   const $ = (sel) => panel.querySelector(sel);
   $('[data-action="back"]').addEventListener("click", view.editing ? h.onDoneStages : h.onBack);
+  // Tapping the peek block (not its back button) raises the low mobile sheet
+  $(".detail-peek").addEventListener("click", (e) => { if (!e.target.closest("button")) h.onPeekTap?.(); });
 
   if (view.editing) return bindEditor(panel, totalKm, h);
 
