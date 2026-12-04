@@ -71,7 +71,7 @@ map.on("load", () => {
       id: "hillshade",
       type: "hillshade",
       source: "hillshade",
-      paint: { "hillshade-exaggeration": 0.4, "hillshade-shadow-color": "#5a4a3a" }, // tokens: exempt (map, task 1c)
+      paint: { "hillshade-exaggeration": 0.4, "hillshade-shadow-color": "#5a4a3a" }, // tokens: exempt (map stays light by design)
     },
     firstLabelLayer
   );
@@ -83,7 +83,7 @@ map.on("load", () => {
   // Borde blanco debajo + línea de color encima: se lee sobre cualquier fondo.
   // ["get", "color"] lee el color de cada ruta de sus propiedades (según la actividad).
   map.addLayer({ id: "routes-casing", type: "line", source: "routes", layout: lineLayout,
-    paint: { "line-color": "#ffffff", "line-width": 7 } }); // tokens: exempt (map, task 1c)
+    paint: { "line-color": "#ffffff", "line-width": 7 } }); // tokens: exempt (map stays light by design)
   map.addLayer({ id: "routes-line", type: "line", source: "routes", layout: lineLayout,
     paint: { "line-color": ["get", "color"], "line-width": 4 } });
   // La ruta seleccionada, más gruesa. El filtro decide qué ruta se dibuja en esta capa.
@@ -106,31 +106,31 @@ map.on("load", () => {
     paint: {
       "circle-radius": 6,
       "circle-color": ["get", "color"],
-      "circle-stroke-color": "#ffffff", // tokens: exempt (map, task 1c)
+      "circle-stroke-color": "#ffffff", // tokens: exempt (map stays light by design)
       "circle-stroke-width": 2,
     },
   });
 
   map.addLayer({ id: "overnights", type: "circle", source: "overnights",
-    paint: { "circle-radius": 7, "circle-color": "#ffffff", "circle-stroke-color": "#1b1f1d", "circle-stroke-width": 2.5 } }); // tokens: exempt (map, task 1c)
+    paint: { "circle-radius": 7, "circle-color": "#ffffff", "circle-stroke-color": "#1b1f1d", "circle-stroke-width": 2.5 } }); // tokens: exempt (map stays light by design)
   map.addLayer({ id: "overnight-labels", type: "symbol", source: "overnights",
     layout: { "text-field": ["get", "label"], "text-size": 12, "text-offset": [0, 1.4], "text-anchor": "top",
       "text-font": ["Noto Sans Bold"] },
-    paint: { "text-color": "#1b1f1d", "text-halo-color": "#ffffff", "text-halo-width": 1.5 } }); // tokens: exempt (map, task 1c)
+    paint: { "text-color": "#1b1f1d", "text-halo-color": "#ffffff", "text-halo-width": 1.5 } }); // tokens: exempt (map stays light by design)
   map.addLayer({ id: "cursor", type: "circle", source: "cursor",
-    paint: { "circle-radius": 6, "circle-color": "#e8890c", "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } }); // tokens: exempt (map, task 1c)
+    paint: { "circle-radius": 6, "circle-color": "#e8890c", "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } }); // tokens: exempt (map stays light by design)
 
   // Grabación en curso: la línea que vas dejando y tu posición
   map.addSource("rec", { type: "geojson", data: emptyCollection() });
   map.addSource("me", { type: "geojson", data: emptyCollection() });
   map.addLayer({ id: "rec-casing", type: "line", source: "rec", layout: lineLayout,
-    paint: { "line-color": "#ffffff", "line-width": 8 } }); // tokens: exempt (map, task 1c)
+    paint: { "line-color": "#ffffff", "line-width": 8 } }); // tokens: exempt (map stays light by design)
   map.addLayer({ id: "rec-line", type: "line", source: "rec", layout: lineLayout,
-    paint: { "line-color": "#e8890c", "line-width": 5 } }); // tokens: exempt (map, task 1c)
+    paint: { "line-color": "#e8890c", "line-width": 5 } }); // tokens: exempt (map stays light by design)
   map.addLayer({ id: "me-halo", type: "circle", source: "me",
-    paint: { "circle-radius": ["get", "halo"], "circle-color": "#2b6cb0", "circle-opacity": 0.12, "circle-pitch-alignment": "map" } }); // tokens: exempt (map, task 1c)
+    paint: { "circle-radius": ["get", "halo"], "circle-color": "#2b6cb0", "circle-opacity": 0.12, "circle-pitch-alignment": "map" } }); // tokens: exempt (map stays light by design)
   map.addLayer({ id: "me", type: "circle", source: "me",
-    paint: { "circle-radius": 7, "circle-color": "#2b6cb0", "circle-stroke-color": "#ffffff", "circle-stroke-width": 3 } }); // tokens: exempt (map, task 1c)
+    paint: { "circle-radius": 7, "circle-color": "#2b6cb0", "circle-stroke-color": "#ffffff", "circle-stroke-width": 3 } }); // tokens: exempt (map stays light by design)
 
   // Pulsar una chincheta abre su ruta
   map.on("click", "starts", (e) => {
