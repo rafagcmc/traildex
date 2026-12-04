@@ -58,7 +58,6 @@ export async function renderCollection(root, state, h) {
   if (!album.routes.length) {
     root.innerHTML = `${topBar("world", null, null, view)}<div class="col-empty">Your collection is empty. Add routes and your cards, the countries and regions you have been through and your achievements will show up here.</div>`;
     root.onclick = (e) => {
-      if (e.target.closest("[data-close]")) return h.onClose();
       const v = e.target.closest("[data-view]");
       if (v) h.onNavigate({ view: v.dataset.view });
     };
@@ -68,10 +67,9 @@ export async function renderCollection(root, state, h) {
     root.innerHTML = `${topBar("world", null, null, view)}
       ${view === "cards" ? cardsView(album, state.rarity ?? null) : achievementsView(state.achievements)}`;
     root.onclick = (e) => {
-      const el = e.target.closest("[data-close], [data-view], [data-rarity], [data-route]");
+      const el = e.target.closest("[data-view], [data-rarity], [data-route]");
       if (!el) return;
       const d = el.dataset;
-      if (d.close !== undefined) return h.onClose();
       if (d.view) return h.onNavigate({ view: d.view });
       if (d.rarity !== undefined) return h.onNavigate({ rarity: d.rarity === "" || +d.rarity === state.rarity ? null : +d.rarity });
       if (d.route) return h.onOpenRoute(d.route);
@@ -120,10 +118,9 @@ export async function renderCollection(root, state, h) {
 
   // Delegación de eventos: un solo "escuchador" para toda la vista
   root.onclick = (e) => {
-    const el = e.target.closest("[data-close], [data-view], [data-world], [data-continent], [data-country], [data-region], [data-route], [data-specials], [data-drawer-close]");
+    const el = e.target.closest("[data-view], [data-world], [data-continent], [data-country], [data-region], [data-route], [data-specials], [data-drawer-close]");
     if (!el) return;
     const d = el.dataset;
-    if (d.close !== undefined) return h.onClose();
     if (d.view) return h.onNavigate({ view: d.view });
     if (d.drawerClose !== undefined) return nav({});
     // Bajar de nivel: zoom sobre el continente o país y luego aparece el mapa nuevo.
@@ -184,17 +181,15 @@ function totals(routes) {
   return `${plural(routes.length, "route", "routes")} · ${fmtKm(km)} · +${fmtM(gain)} m`;
 }
 
-// Barra superior: "Volver al globo" arriba a la izquierda (sale de la colección de un toque)
-// y las pestañas a la derecha. El botón para subir un nivel va encima del título del mapa.
+// Top bar: the Map / Cards / Achievements views. The app's tab bar leaves the collection;
+// the button to go up a level sits next to the map title.
 const VIEWS = [["map", "Map"], ["cards", "Cards"], ["achievements", "Achievements"]];
-const ICON_GLOBE = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="2"/><ellipse cx="12" cy="12" rx="3.6" ry="8.5" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 12h17" stroke="currentColor" stroke-width="1.7"/></svg>`;
 
 function topBar(level, continent, country, view = "map") {
   const tabs = `<nav class="col-tabs">${VIEWS.map(([id, label]) =>
     `<button data-view="${id}"${id === view ? ' class="on" aria-current="page"' : ""}>${label}</button>`).join("")}</nav>`;
   return `
     <div class="col-top">
-      <button class="globe-btn" data-close>${ICON_GLOBE}<span>Back to globe</span></button>
       ${tabs}
     </div>`;
 }

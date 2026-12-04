@@ -8,7 +8,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "./style.css";
 import { initTheme } from "./theme.js";
-import { openSettings } from "./settings.js";
+import { renderProfile, updateProfileCountries } from "./profileView.js";
+import { entryFor, navStep, parseEntry, sameEntry } from "./nav.js";
 import { parseTrack } from "./parseTrack.js";
 import { computeStats } from "./stats.js";
 import {
@@ -20,7 +21,7 @@ import { serializeBackup, parseBackup, planMerge } from "./backup.js";
 import { resizeImage } from "./photos.js";
 import { activityOf } from "./activities.js";
 import { fmtKm, fmtM, fmtDuration, fmtDate, esc } from "./format.js";
-import { renderHome, renderFolder, collectionSummary } from "./ui.js";
+import { renderHome, renderFolder } from "./ui.js";
 import { renderDetail } from "./detail.js";
 import { detectStageStarts, cleanStarts, dayRanges, cumulativeKm, indexAtKm } from "./stages.js";
 import { openRouteDialog } from "./routeDialog.js";
@@ -121,16 +122,7 @@ map.on("load", () => {
     paint: { "circle-radius": 6, "circle-color": "#e8890c", "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } }); // tokens: exempt (map stays light by design)
 
   // Grabación en curso: la línea que vas dejando y tu posición
-  map.addSource("rec", { type: "geojson", data: emptyCollection() });
-  map.addSource("me", { type: "geojson", data: emptyCollection() });
-  map.addLayer({ id: "rec-casing", type: "line", source: "rec", layout: lineLayout,
-    paint: { "line-color": "#ffffff", "line-width": 8 } }); // tokens: exempt (map stays light by design)
-  map.addLayer({ id: "rec-line", type: "line", source: "rec", layout: lineLayout,
-    paint: { "line-color": "#e8890c", "line-width": 5 } }); // tokens: exempt (map stays light by design)
-  map.addLayer({ id: "me-halo", type: "circle", source: "me",
-    paint: { "circle-radius": ["get", "halo"], "circle-color": "#2b6cb0", "circle-opacity": 0.12, "circle-pitch-alignment": "map" } }); // tokens: exempt (map stays light by design)
-  map.addLayer({ id: "me", type: "circle", source: "me",
-    paint: { "circle-radius": 7, "circle-color": "#2b6cb0", "circle-stroke-color": "#ffffff", "circle-stroke-width": 3 } }); // tokens: exempt (map stays light by design)
+  addRecordingLayers(map);
 
   // Pulsar una chincheta abre su ruta
   map.on("click", "starts", (e) => {
@@ -142,6 +134,21 @@ map.on("load", () => {
 
   refreshMap(); // por si las rutas se cargaron antes que el mapa
 });
+
+// The line being recorded and your position. Drawn on the globe and on the Record tab's map.
+function addRecordingLayers(target) {
+  const lineLayout = { "line-join": "round", "line-cap": "round" };
+  target.addSource("rec", { type: "geojson", data: emptyCollection() });
+  target.addSource("me", { type: "geojson", data: emptyCollection() });
+  target.addLayer({ id: "rec-casing", type: "line", source: "rec", layout: lineLayout,
+    paint: { "line-color": "#ffffff", "line-width": 8 } }); // tokens: exempt (map stays light by design)
+  target.addLayer({ id: "rec-line", type: "line", source: "rec", layout: lineLayout,
+    paint: { "line-color": "#e8890c", "line-width": 5 } }); // tokens: exempt (map stays light by design)
+  target.addLayer({ id: "me-halo", type: "circle", source: "me",
+    paint: { "circle-radius": ["get", "halo"], "circle-color": "#2b6cb0", "circle-opacity": 0.12, "circle-pitch-alignment": "map" } }); // tokens: exempt (map stays light by design)
+  target.addLayer({ id: "me", type: "circle", source: "me",
+    paint: { "circle-radius": 7, "circle-color": "#2b6cb0", "circle-stroke-color": "#ffffff", "circle-stroke-width": 3 } }); // tokens: exempt (map stays light by design)
+}
 
 function emptyCollection() {
   return { type: "FeatureCollection", features: [] };
@@ -162,13 +169,123 @@ const ui = {
 };
 
 const panel = document.getElementById("panel");
+const sheetEl = document.getElementById("sheet");
+// Profile and Record are full pages, without the globe behind (docs/specs/tab-bar.md)
+const pageEl = document.getElementById("page");
+const profilePage = document.getElementById("profilePage");
+const recordPage = document.getElementById("recordPage");
+const routesPage = document.getElementById("routesPage");
+const recBody = document.getElementById("recBody");
+
+function showPage(which) {
+  pageEl.hidden = false;
+  routesPage.hidden = which !== routesPage;
+  profilePage.hidden = which !== profilePage;
+  recordPage.hidden = which !== recordPage;
+  pageEl.scrollTop = 0;
+}
 const sheet = initSheet(document.getElementById("sheet"), document.querySelector(".sheet-handle"));
+
+// ======================= Navigation: tab bar and history =======================
+// Every screen calls track() with its entry (see nav.js). A new place pushes a browser
+// history entry, so the Android back button and the browser back button retrace the
+// screens and tabs you visited; popstate puts the previous entry back on screen.
+const tabbar = document.getElementById("tabbar");
+let current = entryFor({ tab: "globe" });
+let restoring = false; // true while popstate redraws an entry: nothing is pushed then
+let replaceNext = false; // the next track() replaces the entry (the old screen is gone)
+
+function track(screen) {
+  const entry = entryFor(screen);
+  const replace = replaceNext;
+  replaceNext = false;
+  if (!restoring) {
+    const step = replace ? "replace" : navStep(current, entry);
+    // upIsBack: the in-app back button can use history.back() (the previous entry is
+    // the level above), otherwise it replaces this entry with the level above
+    if (step === "push") history.pushState({ ...entry, upIsBack: sameEntry(current, upOf(entry)) }, "");
+    else if (step === "replace") history.replaceState({ ...entry, upIsBack: history.state?.upIsBack ?? false }, "");
+  }
+  if (entry.tab !== current.tab) leaveTab(current.tab);
+  current = entry;
+  markTab();
+}
+
+// The level above a route or a folder: route → its folder (or the route list), folder → the list
+function upOf(entry) {
+  if (entry.route && "folder" in entry) return { tab: "routes", folder: entry.folder };
+  return { tab: "routes" };
+}
+
+// In-app back buttons (route detail, folder): same result as the system back button
+// when it goes to the level above; otherwise they go up without leaving a step behind.
+function goUp() {
+  if (history.state?.upIsBack) return history.back();
+  const up = upOf(current);
+  replaceNext = true;
+  if ("folder" in up) showFolder(up.folder);
+  else showHome();
+}
+
+function leaveTab(tab) {
+  if (tab === "collection") albumEl.hidden = true;
+  if (tab === "routes" || tab === "profile" || tab === "record") pageEl.hidden = true;
+  if (tab === "record" && !rec.active) rec.unwatch(); // sin grabar no hace falta seguir escuchando el GPS
+}
+
+function markTab() {
+  for (const b of tabbar.querySelectorAll("[data-tab-target]")) {
+    if (b.dataset.tabTarget === current.tab) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  }
+  tabbar.querySelector('[data-tab-target="record"]').classList.toggle("recording", Boolean(rec.active));
+}
+
+tabbar.addEventListener("click", (e) => {
+  const tab = e.target.closest("[data-tab-target]")?.dataset.tabTarget;
+  if (tab === "globe") showGlobe();
+  else if (tab === "routes") showHome();
+  else if (tab === "collection") {
+    // From another tab the collection opens where you left it; tapping it again goes to its top
+    if (current.tab === "collection") Object.assign(collection, { continent: null, iso: null, regionId: null });
+    openAlbum();
+  } else if (tab === "record") showRecord();
+  else if (tab === "profile") showProfile();
+});
+
+window.addEventListener("popstate", (e) => {
+  const entry = parseEntry(e.state);
+  restoring = true;
+  try {
+    showEntry(entry);
+  } finally {
+    restoring = false;
+  }
+  // The route or folder may be gone (deleted, or sample routes removed): keep what is shown
+  if (!sameEntry(current, entry)) history.replaceState({ ...current, upIsBack: false }, "");
+});
+
+function showEntry(entry) {
+  if (entry.tab === "collection") {
+    const { view, rarity, continent, iso, regionId } = entry;
+    Object.assign(collection, { view, rarity, continent, iso, regionId });
+    return openAlbum();
+  }
+  if (entry.tab === "record") return showRecord();
+  if (entry.tab === "profile") return showProfile();
+  const folderOk = "folder" in entry && (entry.folder === null || folderById(entry.folder));
+  if (entry.tab === "routes") return folderOk ? showFolder(entry.folder) : showHome();
+  const route = entry.route && routes.find((r) => r.id === entry.route);
+  if (!route) return showGlobe();
+  ui.folderId = folderOk ? entry.folder : undefined;
+  showDetail(route);
+}
 
 // Margen para encuadrar rutas: que no queden debajo del panel (izquierda en el
 // ordenador, hoja inferior en el móvil)
 function mapPadding() {
   return sheet.isMobile()
-    ? { top: 48, bottom: sheet.height() + 24, left: 32, right: 32 }
+    ? { top: 48, bottom: sheet.height() + tabbar.offsetHeight + 24, left: 32, right: 32 }
     : { top: 80, bottom: 80, left: 420, right: 80 };
 }
 const fileInput = document.getElementById("fileInput");
@@ -255,25 +372,28 @@ function setShown(list) {
   refreshMap();
 }
 
-function showHome(options = {}) {
+// The globe on its own: every route on the map, no panel over it
+function showGlobe() {
+  track({ tab: "globe" });
+  ui.screen = "globe";
+  ui.folderId = undefined;
   selectedId = null;
-  panel.scrollTop = 0;
+  sheetEl.hidden = true;
+  setShown(routes);
+}
+
+// Routes tab: the route list and the folders, as a full page
+function showHome(options = {}) {
   ui.folderId = undefined;
   ui.screen = "home";
-  renderHome(panel, { routes, folders, filters: ui.filters, tab: ui.tab, recBanner: recordingBanner(rec), ...options }, {
+  track({ tab: "routes" });
+  if (!options.keepScroll) showPage(routesPage);
+  renderHome(routesPage, { routes, folders, filters: ui.filters, tab: ui.tab, recBanner: recordingBanner(rec), ...options }, {
     onAdd: () => fileInput.click(),
-    onExport: isNativeApp() ? undefined : exportBackup,
     onRecord: showRecord,
     onOpen: showDetail,
-    onTab: (tab, opts) => { ui.tab = tab; showHome(opts); },
+    onTab: (tab, opts) => { ui.tab = tab; showHome({ ...opts, keepScroll: true }); },
     onVisibleChange: setShown,
-    onAlbum: () => openAlbum(),
-    onDemo: toggleDemo,
-    onSettings: () => openSettings({
-      onExport: isNativeApp() ? undefined : exportBackup,
-      canExport: routes.some((r) => !r.demo),
-    }),
-    hasDemo: routes.some((r) => r.demo),
     onOpenFolder: showFolder,
     onNewFolder: async () => {
       const name = prompt("Folder name:")?.trim();
@@ -285,12 +405,12 @@ function showHome(options = {}) {
 // id = carpeta, o null para las rutas "Sin carpeta"
 function showFolder(id) {
   ui.screen = "folder";
-  selectedId = null;
-  panel.scrollTop = 0;
   ui.folderId = id;
+  track({ tab: "routes", folder: id });
+  showPage(routesPage);
   const folder = id ? folderById(id) : null;
-  renderFolder(panel, { folder, routes: routes.filter((r) => (r.folderId ?? null) === id) }, {
-    onBack: () => { ui.tab = "folders"; showHome(); },
+  renderFolder(routesPage, { folder, routes: routes.filter((r) => (r.folderId ?? null) === id) }, {
+    onBack: () => { ui.tab = "folders"; goUp(); },
     onOpen: showDetail,
     onVisibleChange: setShown,
     // Elegir rutas que ya tienes (pueden venir de otra carpeta: se mueven a esta)
@@ -324,7 +444,7 @@ function showFolder(id) {
       await deleteFolder(id);
       folders = folders.filter((f) => f.id !== id);
       ui.tab = "folders";
-      showHome();
+      goUp(); // the folder is gone: back to the list, without a step back to it
     },
   });
 }
@@ -332,6 +452,8 @@ function showFolder(id) {
 // view: { day: -1 (total) o índice del día, editing: modo editar etapas, fly: mover la cámara }
 function showDetail(route, { day = -1, editing = false, fly = true } = {}) {
   ui.screen = "detail";
+  track({ tab: "globe", folder: ui.folderId, route: route.id });
+  sheetEl.hidden = false;
   selectedId = route.id;
   refreshMap();
   showStageOnMap(route, editing ? -1 : day);
@@ -353,7 +475,7 @@ function showDetail(route, { day = -1, editing = false, fly = true } = {}) {
     backLabel: inFolder ? (folderById(ui.folderId)?.name ?? "No folder") : "My routes",
     folderName: folderById(route.folderId)?.name ?? null,
   }, {
-    onBack: () => (inFolder ? showFolder(ui.folderId) : showHome()),
+    onBack: goUp,
     onEdit: () => editRoute(route),
     onDelete: () => removeRoute(route),
     onSelectDay: (d) => showDetail(route, { day: d }),
@@ -494,7 +616,7 @@ async function restoreBackup(file) {
       console.error(`Could not compute the geo data of "${r.name}":`, err);
     }
   }
-  updateCollectionCard();
+  updateProfileCounts();
   announceAchievements();
 }
 
@@ -588,7 +710,7 @@ async function removeRoute(route) {
   await deletePhotos(route.photoIds);
   await deleteRoute(route.id);
   routes = routes.filter((r) => r.id !== route.id);
-  ui.folderId !== undefined ? showFolder(ui.folderId) : showHome();
+  goUp(); // the route is gone: back to its folder or the list, without a step back to it
 }
 
 // Las rutas guardadas con versiones anteriores no tienen todos los campos:
@@ -626,45 +748,41 @@ function ensureGeo(route) {
   return geoJobs.get(route.id);
 }
 
+const collectionEntry = () => {
+  const { view, rarity, continent, iso, regionId } = collection;
+  return { tab: "collection", view, rarity, continent, iso, regionId };
+};
+
 async function openAlbum() {
-  // Una entrada en el historial: el gesto "atrás" del móvil cierra la colección en vez de salir de la app
-  if (albumEl.hidden && !history.state?.collection) history.pushState({ collection: true }, "");
+  track(collectionEntry());
+  ui.screen = "collection";
   albumEl.hidden = false;
   albumEl.innerHTML = `<p class="album-loading">Preparing your collection…</p>`;
   await Promise.all(routes.map(ensureGeo));
   collection.data = await buildAlbum(routes);
   collection.achievements = await achievementsNow(collection.data);
-  drawCollection();
+  if (current.tab === "collection") drawCollection(); // you may have switched tab meanwhile
 }
 
 function drawCollection() {
   const { data, achievements, view, rarity, continent, iso, regionId } = collection;
   return renderCollection(albumEl, { album: data, achievements, view, rarity, continent, iso, regionId }, {
-    onClose: closeAlbum,
     // Moverse entre niveles (mundo → continente → país) o abrir el panel de una región
     onNavigate: (next) => {
       Object.assign(collection, next);
+      track(collectionEntry());
       drawCollection();
       if (next.view) albumEl.scrollTop = 0;
     },
     onOpenRoute: (id) => {
-      closeAlbum();
       const route = routes.find((r) => r.id === id);
       if (route) showDetail(route);
     },
   });
 }
 
-function closeAlbum({ fromHistory = false } = {}) {
-  albumEl.hidden = true;
-  if (!fromHistory && history.state?.collection) history.back();
-}
-window.addEventListener("popstate", () => {
-  if (!albumEl.hidden) closeAlbum({ fromHistory: true });
-});
-
 // Teclado: Esc cierra el panel de la región, luego sube un nivel (país → continente →
-// mundo) y por último cierra la colección
+// mundo) y por último vuelve a la pestaña Globe
 document.addEventListener("keydown", (e) => {
   if (albumEl.hidden || document.querySelector("dialog[open]") || e.key !== "Escape") return;
   if (collection.regionId) collection.regionId = null;
@@ -672,7 +790,8 @@ document.addEventListener("keydown", (e) => {
     collection.continent = collection.data.countries.find((c) => c.iso === collection.iso)?.continent ?? null;
     collection.iso = null;
   } else if (collection.continent) collection.continent = null;
-  else return closeAlbum();
+  else return showGlobe();
+  track(collectionEntry());
   drawCollection();
 });
 
@@ -682,36 +801,51 @@ ui.recActivity = "hiking";
 let follow = { on: true, pausedUntil: 0, centered: false };
 
 function showRecord() {
-  selectedId = null;
-  refreshMap();
+  track({ tab: "record" });
   ui.screen = "record";
-  panel.scrollTop = 0;
-  panel.innerHTML = "";
+  showPage(recordPage);
+  recBody.innerHTML = "";
   follow = { on: true, pausedUntil: 0, centered: false };
+  ensureRecMap();
   rec.watch(); // empieza a buscar señal ya, para que esté lista al pulsar Empezar
-  if (sheet.isMobile()) sheet.setState(1);
   drawRecord();
+  drawRecordingOnMap();
+}
+
+// The Record tab's own map: a flat street map that follows you, with the recorded line.
+// Created the first time the tab opens; MapLibre needs a visible container to size itself.
+let recMap = null;
+function ensureRecMap() {
+  if (recMap) return recMap.resize();
+  recMap = new MapLibreMap({
+    container: "recMap",
+    style: "https://tiles.openfreemap.org/styles/liberty",
+    center: map.getCenter(),
+    zoom: 3,
+    attributionControl: { compact: true },
+  });
+  recMap.on("load", () => {
+    addRecordingLayers(recMap);
+    drawRecordingOnMap();
+  });
+  recMap.on("dragstart", (e) => { if (e.originalEvent) follow.pausedUntil = Date.now() + 20000; });
 }
 
 function drawRecord() {
   const h = {
-    onBack: () => {
-      if (!rec.active) rec.unwatch(); // sin grabar no hace falta seguir escuchando el GPS
-      showHome();
-    },
     onActivity: (a) => { ui.recActivity = a; drawRecord(); },
-    onStart: (a) => { rec.start(a); panel.innerHTML = ""; drawRecord(); },
+    onStart: (a) => { rec.start(a); recBody.innerHTML = ""; drawRecord(); },
     onPause: () => rec.pause(),
     onResume: () => rec.resume(),
     onFinish: finishRecording,
     onSettings: openLocationSettings,
   };
-  if (rec.active) renderRecording(panel, rec, h);
-  else renderRecordStart(panel, { gps: rec.gps, activity: ui.recActivity }, h);
-  const discard = panel.querySelector("[data-action=discard]");
+  if (rec.active) renderRecording(recBody, rec, h);
+  else renderRecordStart(recBody, { gps: rec.gps, activity: ui.recActivity }, h);
+  const discard = recBody.querySelector("[data-action=discard]");
   if (!discard && rec.active) {
-    panel.querySelector(".rec-live")?.insertAdjacentHTML("beforeend", `<button class="link rec-discard" data-action="discard">Discard recording</button>`);
-    panel.querySelector("[data-action=discard]").onclick = async () => {
+    recBody.querySelector(".rec-live")?.insertAdjacentHTML("beforeend", `<button class="link rec-discard" data-action="discard">Discard recording</button>`);
+    recBody.querySelector("[data-action=discard]").onclick = async () => {
       if (!confirm("Discard this recording? The recorded points will be lost.")) return;
       await rec.discard();
       showRecord();
@@ -721,13 +855,14 @@ function drawRecord() {
 
 // Cada posición nueva, cada pausa y cada segundo del reloj
 function onRecordingChange() {
+  markTab(); // the dot on the Record tab
   if (ui.screen === "record") drawRecord();
   else {
     // En el inicio, la barra "Grabando" lleva el tiempo y los km al día
-    const banner = panel.querySelector(".rec-banner");
+    const banner = routesPage.querySelector(".rec-banner");
     if (banner && rec.active) {
       banner.outerHTML = recordingBanner(rec);
-      panel.querySelector(".rec-banner").onclick = showRecord;
+      routesPage.querySelector(".rec-banner").onclick = showRecord;
     }
   }
   drawRecordingOnMap();
@@ -735,29 +870,34 @@ function onRecordingChange() {
 setInterval(() => rec.state?.status === "recording" && onRecordingChange(), 1000);
 
 function drawRecordingOnMap() {
-  if (!map.getSource("rec")) return;
   const pts = rec.state?.points ?? [];
-  map.getSource("rec").setData(pts.length > 1
+  const line = pts.length > 1
     ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts.map((p) => [p.lon, p.lat]) } }
-    : emptyCollection());
+    : emptyCollection();
   const last = rec.gps.last;
-  const showMe = last && (rec.active || ui.screen === "record");
-  map.getSource("me").setData(showMe ? {
+  const me = (show) => show ? {
     type: "Feature", properties: { halo: Math.min(40, Math.max(10, (rec.gps.acc ?? 10) / 2)) },
     geometry: { type: "Point", coordinates: [last.lon, last.lat] },
-  } : emptyCollection());
+  } : emptyCollection();
+  // The globe shows a recording in progress; the Record tab's map also shows you before you start
+  if (map.getSource("rec")) {
+    map.getSource("rec").setData(line);
+    map.getSource("me").setData(me(last && rec.active));
+  }
+  if (!recMap?.getSource("rec")) return;
+  recMap.getSource("rec").setData(line);
+  recMap.getSource("me").setData(me(last));
   // La cámara te sigue, salvo un rato después de que muevas tú el mapa
-  if (showMe && ui.screen === "record" && Date.now() > follow.pausedUntil) {
+  if (last && ui.screen === "record" && Date.now() > follow.pausedUntil) {
     if (!follow.centered) {
       follow.centered = true;
-      map.flyTo({ center: [last.lon, last.lat], zoom: 15.5, pitch: 0, bearing: 0, padding: mapPadding(), duration: 1500 });
+      recMap.flyTo({ center: [last.lon, last.lat], zoom: 15.5, duration: 1500 });
     } else if (follow.last !== last) {
-      map.easeTo({ center: [last.lon, last.lat], padding: mapPadding(), duration: 800 });
+      recMap.easeTo({ center: [last.lon, last.lat], duration: 800 });
     }
     follow.last = last;
   }
 }
-map.on("dragstart", (e) => { if (e.originalEvent) follow.pausedUntil = Date.now() + 20000; });
 
 async function finishRecording() {
   rec.pause(); // el reloj se para mientras rellenas los datos
@@ -765,7 +905,7 @@ async function finishRecording() {
   if (data.points.length < 2) {
     if (confirm("No points recorded yet (a GPS signal is needed). Discard the recording?")) {
       await rec.discard();
-      showHome();
+      showRecord();
     }
     return;
   }
@@ -812,7 +952,7 @@ async function finishRecording() {
   await rec.discard();
   drawRecordingOnMap();
   showDetail(route);
-  ensureGeo(route).then(() => { updateCollectionCard(); announceAchievements(); });
+  ensureGeo(route).then(() => { updateProfileCounts(); announceAchievements(); });
 }
 
 // ======================= Logros =======================
@@ -899,10 +1039,10 @@ async function loadDemo() {
     await saveRoute(r);
   }
   routes.push(...added);
-  showHome();
+  showGlobe();
   map.flyTo({ center: [10, 25], zoom: 1.4, pitch: 0, bearing: 0, duration: 2000 }); // vista del globo entero
   for (const r of added) await ensureGeo(r);
-  updateCollectionCard();
+  updateProfileCounts();
   announceAchievements();
 }
 
@@ -913,7 +1053,8 @@ async function removeDemo() {
   for (const f of folders.filter((f) => f.demo)) await deleteFolder(f.id);
   routes = routes.filter((r) => !r.demo);
   folders = folders.filter((f) => !f.demo);
-  showHome();
+  if (current.tab === "profile") showProfile();
+  else showHome();
 }
 
 // ======================= Arranque =======================
@@ -926,19 +1067,34 @@ async function init() {
   }
   // No esperamos al mapa: el panel aparece al instante y las rutas
   // se dibujan en cuanto el mapa termine de cargar (ver map.on("load"))
-  showHome();
+  history.replaceState({ ...current, upIsBack: false }, ""); // the first entry: back from here leaves the app
+  showGlobe();
   // Una grabación a medias (la app se cerró o se recargó la página): se retoma
   if (await rec.restore()) showRecord();
   // Rutas guardadas antes de existir el álbum: calculamos su país y región poco a poco
   for (const r of routes) await ensureGeo(r);
-  updateCollectionCard();
+  updateProfileCounts();
   announceAchievements();
 }
 
-// La tarjeta "Mi colección" del inicio se actualiza cuando terminan de calcularse los países
-function updateCollectionCard() {
-  const sub = panel.querySelector(".cc-sub");
-  if (sub) sub.textContent = collectionSummary(routes);
+// ======================= Profile =======================
+function showProfile() {
+  track({ tab: "profile" });
+  ui.screen = "profile";
+  showPage(profilePage);
+  renderProfile(profilePage, {
+    routes,
+    hasDemo: routes.some((r) => r.demo),
+    canExport: routes.some((r) => !r.demo),
+  }, {
+    onExport: isNativeApp() ? undefined : exportBackup,
+    onDemo: toggleDemo,
+  });
+}
+
+// Profile counts countries, which are worked out in the background after a route is added
+function updateProfileCounts() {
+  if (ui.screen === "profile") updateProfileCountries(profilePage, routes);
 }
 
 init();

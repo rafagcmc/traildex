@@ -31,6 +31,7 @@ A task is not done until every command below exits with code 0. Run them in this
 | 1 | `npm run build` | The app compiles and every import resolves |
 | 2 | `node --test src/backup.test.js` | Pure backup logic: serialize, parse and merge |
 | 3 | `node --test src/tokens.test.js` | Design tokens in style.css and JS; text contrast in light and dark |
+| 4 | `node --test src/nav.test.js` | Tab and back-button navigation: which steps add a history entry, and entries map back to screens |
 
 Do not replace this list with other commands. New checks are added here when they exist. Vite's warning about chunks larger than 500 kB is known and is not a failure.
 
@@ -40,7 +41,8 @@ The build does not cover the map, GPS recording or IndexedDB. Those are checked 
 
 ```
 src/
-  main.js            app state, map layers and navigation
+  main.js            app state, map layers and navigation (tab bar and browser history)
+  nav.js             pure navigation logic: history entries for tabs and screens (tested in nav.test.js)
   ui.js, detail.js   home list and route detail
   collectionView.js  collection: maps, cards and achievements
   album.js, geo.js   which countries and regions each route crosses
@@ -50,7 +52,8 @@ src/
   storage.js         IndexedDB persistence
   backup.js          pure backup logic: serialize, parse and merge (tested in backup.test.js)
   style.css          all styles; design tokens live in its :root block (dark values in :root[data-theme="dark"] below it)
-  theme.js, settings.js   light/dark/system theme choice and the Settings window
+  theme.js           light/dark/system theme choice
+  profileView.js     Profile tab: totals, theme choice, backup export and sample routes
   tokenLint.js       pure token, theme-contrast and JS-color checkers (tested in tokens.test.js)
 scripts/             build-geo.mjs and build-demo.py generate data under public/
 android/             Capacitor Android project
