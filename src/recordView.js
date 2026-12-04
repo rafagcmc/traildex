@@ -2,10 +2,10 @@
 //   Antes de empezar: elegir actividad y esperar a tener buena señal GPS
 //   Grabando: tiempo, distancia, desnivel, altitud y velocidad; pausar y terminar
 //
-// h = { onBack, onStart(activity), onPause, onResume, onFinish, onDiscard, onActivity(activity), onSettings }
+// h = { onStart(activity), onPause, onResume, onFinish, onDiscard, onActivity(activity), onSettings }
 
 import { ACTIVITIES } from "./activities.js";
-import { fmtM, esc, backButton } from "./format.js";
+import { fmtM, esc } from "./format.js";
 import { isNativeApp } from "./tracker.js";
 
 const oneDecimal = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -34,7 +34,6 @@ const webNote = () => isNativeApp() ? "" : `
 export function renderRecordStart(panel, { gps, activity }, h) {
   const g = gpsLine(gps);
   panel.innerHTML = `
-    ${backButton("My routes")}
     <div class="rec-start">
       <h2>Record a route</h2>
       <div class="rec-acts" role="radiogroup" aria-label="Activity">
@@ -51,7 +50,6 @@ export function renderRecordStart(panel, { gps, activity }, h) {
       ${gps.acc == null && !gps.error ? `<p class="rec-hint">You can start now: points are saved as soon as there is a signal.</p>` : ""}
       ${webNote()}
     </div>`;
-  panel.querySelector("[data-action=back]").onclick = h.onBack;
   panel.querySelector("[data-action=start]").onclick = () => h.onStart(activity);
   panel.querySelector("[data-action=settings]")?.addEventListener("click", h.onSettings);
   for (const b of panel.querySelectorAll("[data-act]")) b.onclick = () => h.onActivity(b.dataset.act);
@@ -70,7 +68,6 @@ export function renderRecording(panel, rec, h) {
   // Solo se rehace el HTML la primera vez; luego se actualizan los números (sin parpadeos)
   if (!panel.querySelector(".rec-live")) {
     panel.innerHTML = `
-      ${backButton("My routes")}
       <div class="rec-live">
         <div class="rec-status"><span class="rec-dot"></span><strong data-f="status"></strong><span class="chip"><i style="background:${a.color}"></i>${esc(a.label)}</span></div>
         <div class="rec-clock" data-f="clock"></div>
@@ -88,8 +85,7 @@ export function renderRecording(panel, rec, h) {
         <p class="rec-hint">Elevation is corrected with the terrain model when you save.</p>
         ${webNote()}
       </div>`;
-    panel.querySelector("[data-action=back]").onclick = h.onBack;
-    panel.querySelector("[data-action=finish]").onclick = h.onFinish;
+      panel.querySelector("[data-action=finish]").onclick = h.onFinish;
     panel.querySelector("[data-action=toggle]").onclick = () => (rec.state.status === "paused" ? h.onResume() : h.onPause());
   }
   const set = (f, v) => { const el = panel.querySelector(`[data-f=${f}]`); if (el && el.textContent !== v) el.textContent = v; };

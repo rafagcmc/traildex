@@ -9,7 +9,9 @@ const MOBILE = matchMedia("(max-width: 720px)");
 
 export function initSheet(sheet, handle) {
   let state = 1;
-  const snaps = () => [104, Math.round(innerHeight * 0.46), innerHeight - 64];
+  // The sheet sits on the tab bar (docs/specs/tab-bar.md): heights count from its top edge
+  const room = () => innerHeight - (document.getElementById("tabbar")?.offsetHeight ?? 0);
+  const snaps = () => [104, Math.round(room() * 0.46), room() - 64];
   const apply = (px) => sheet.style.setProperty("--sheet-h", `${px}px`);
 
   function setState(i) {
