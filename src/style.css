@@ -173,6 +173,7 @@
   --shadow-hero: 0 14px 36px rgba(184, 88, 10, 0.3);
   /* Glass material: the tab bar and the compact title bar */
   --blur-glass: blur(24px) saturate(180%);
+  --blur-rise: blur(6px);
 
   /* Motion */
   --duration-stagger: 30ms;
@@ -187,6 +188,21 @@
   --duration-pulse: 1.6s;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-spring: cubic-bezier(0.2, 1.4, 0.4, 1);
+  /* Premium motion (docs/specs/premium-motion.md) */
+  --duration-screen-in: 420ms;
+  --duration-rise: 560ms;
+  --duration-rise-step: 45ms;
+  --duration-tab: 480ms;
+  --duration-bar: 700ms;
+  --duration-bar-step: 40ms;
+  --duration-draw: 1400ms;
+  --duration-breathe: 2.6s;
+  --duration-morph: 220ms;
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-tab: cubic-bezier(0.3, 1.3, 0.5, 1);
+  --rise-distance: 14px;
+  --color-tab-glow: rgba(232, 137, 12, 0.14);
+  --color-record-halo: rgba(224, 65, 43, 0.32);
 
   color-scheme: light;
   font-family: var(--font-sans);
@@ -221,6 +237,8 @@
   --color-globe-sphere: #141d18;
   --color-globe-land: #26352d;
   --color-globe-line: #1e2a24;
+  --color-tab-glow: rgba(245, 167, 66, 0.16);
+  --color-record-halo: rgba(240, 96, 74, 0.34);
 
   /* Brand and status */
   --color-accent: #f29a32;
@@ -1403,9 +1421,9 @@ button, input, textarea { font: inherit; color: inherit; }
   #album .page-head { margin-bottom: var(--space-12); }
 }
 
-/* Tab change: the new screen fades in with a short upward move */
-.screen-in { animation: screen-in var(--duration-screen) var(--ease-out); }
-@keyframes screen-in { from { opacity: 0; transform: translateY(8px); } }
+/* Tab change: the new screen fades in with a short upward move and comes into focus */
+.screen-in { animation: screen-in var(--duration-screen-in) var(--ease-glide); }
+@keyframes screen-in { from { opacity: 0; transform: translateY(var(--rise-distance)); filter: var(--blur-rise); } }
 @media (max-width: 720px) {
   /* The sheet animates its height: only fade it */
   #sheet.screen-in { animation-name: fade-in; }
@@ -1422,8 +1440,39 @@ button, input, textarea { font: inherit; color: inherit; }
   transition-duration: var(--duration-fast);
 }
 button:disabled:active { transform: none; }
+/* ---------- Premium motion (docs/specs/premium-motion.md) ---------- */
+/* Tab bar: a soft glow slides to the active tab with a spring */
+.tab-glow {
+  position: absolute; top: var(--space-4); bottom: var(--space-4); left: 0; width: 0;
+  border-radius: var(--radius-xl); background: var(--color-tab-glow); pointer-events: none; opacity: 0;
+}
+.tab-glow.ready { opacity: 1; transition: transform var(--duration-tab) var(--ease-tab), width var(--duration-tab) var(--ease-tab), opacity var(--duration-base); }
+@media (max-width: 720px) { .tab-glow { top: var(--space-6); bottom: var(--space-6); border-radius: var(--radius-full); } }
+
+/* Entrance: rows, cards and blocks rise in one after another */
+.rise { animation: rise var(--duration-rise) var(--ease-glide) backwards; animation-delay: calc(var(--stagger, 0) * var(--duration-rise-step)); }
+@keyframes rise { from { opacity: 0; transform: translateY(var(--rise-distance)); } }
+
+/* Profile: month bars grow from the bottom, route lines draw themselves on the globe */
+.pf-bars span { transform-origin: bottom; }
+.motion-in .pf-bars span { animation: bar-grow var(--duration-bar) var(--ease-glide) backwards; animation-delay: calc(var(--stagger, 0) * var(--duration-bar-step) + var(--duration-base)); }
+@keyframes bar-grow { from { transform: scaleY(0); } }
+.motion-in .pf-routes path { animation: draw var(--duration-draw) var(--ease-glide) backwards; animation-delay: var(--duration-base); }
+@keyframes draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+.motion-in .pf-routes circle { animation: fade-in var(--duration-rise) var(--ease-glide) backwards; animation-delay: var(--duration-slower); }
+
+/* Record: the start button breathes; on start it morphs into a stop square */
+.rec-go:not(:disabled) { animation: breathe var(--duration-breathe) ease-in-out infinite; }
+@keyframes breathe {
+  0%, 100% { box-shadow: 0 0 0 2px var(--color-record), 0 0 0 0 var(--color-record-halo), var(--shadow-float); }
+  50% { box-shadow: 0 0 0 2px var(--color-record), 0 0 0 14px transparent, var(--shadow-float); }
+}
+.rec-go.morph { animation: none; transform: scale(0.82); border-radius: var(--radius-4xl); transition: transform var(--duration-morph) var(--ease-glide), border-radius var(--duration-morph) var(--ease-glide); }
+
 @media (prefers-reduced-motion: reduce) {
   .screen-in, #sheet.screen-in { animation: none; }
+  .tab-glow.ready { transition: none; }
+  .rise, .motion-in .pf-bars span, .motion-in .pf-routes path, .motion-in .pf-routes circle, .rec-go:not(:disabled) { animation: none; }
   .btn:active, .back-btn:active, .route-item:active, .card:active, .pill:active, .segmented button:active, .group-row:active,
   .rec-acts button:active, .rec-go:active, .rec-btn:active, #tabbar button:active, .col-tabs button:active { transform: none; }
   #titlebar { transition: none; }

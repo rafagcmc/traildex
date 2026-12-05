@@ -51,7 +51,7 @@ export function renderProfile(panel, state, h) {
       <div class="pf-hero-top"><span>All time</span><span class="pf-chip" data-f="chip">${chipText(routes)}</span></div>
       <div class="pf-km"><strong>${fmtM(totalKm)}</strong> km</div>
       <div class="pf-bars" role="img" aria-label="Kilometres per month, last 12 months">
-        ${months.map((m, i) => `<span class="${i === 11 ? "now" : ""}" style="height:${barHeight(m.km, maxMonth)}%" title="${m.key}: ${fmtM(m.km)} km"></span>`).join("")}
+        ${months.map((m, i) => `<span class="${i === 11 ? "now" : ""}" style="height:${barHeight(m.km, maxMonth)}%;--stagger:${i}" title="${m.key}: ${fmtM(m.km)} km"></span>`).join("")}
       </div>
       <p class="pf-caption">Last 12 months · +${fmtM(gain)} m climbed</p>
     </section>
@@ -133,7 +133,7 @@ function routesSvg(routes, center) {
     const sampled = pts.filter((_, i) => i % step === 0);
     const d = linePath(sampled, center, R);
     const start = project(pts[0].lon, pts[0].lat, center, R);
-    return `<g style="--ac:${color}">${d ? `<path d="${d}"/>` : ""}${start ? `<circle cx="${start[0].toFixed(1)}" cy="${start[1].toFixed(1)}" r="3.2"/>` : ""}</g>`;
+    return `<g style="--ac:${color}">${d ? `<path d="${d}" pathLength="1"/>` : ""}${start ? `<circle cx="${start[0].toFixed(1)}" cy="${start[1].toFixed(1)}" r="3.2"/>` : ""}</g>`;
   }).join("");
 }
 
