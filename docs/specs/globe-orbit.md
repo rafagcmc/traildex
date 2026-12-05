@@ -1,5 +1,5 @@
 # Spec · Globe tab: view from orbit
-Status: draft · 2026-12-05
+Status: approved · 2026-12-05
 
 ## Problem
 Globe is the main tab, but today it is a detailed globe on a flat dark background with nothing else: it does not invite you in. Rafa wants it to be the most eye-catching screen of the app while staying minimal: enjoy a view of your routes and find them on the 3D globe. He chose option C of the prototypes (`globe-tab/screenshots/proto-C-orbita.jpg` in the project files): a big globe rising from the bottom of the screen "as seen from orbit", in space, with your total distance large above it.
