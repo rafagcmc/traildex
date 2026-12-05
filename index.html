@@ -24,7 +24,11 @@
     <title>Traildex</title>
   </head>
   <body>
+    <!-- Globe tab, view from orbit (docs/specs/globe-orbit.md): space behind the map, two star
+         layers that twinkle out of phase, and "Your planet" over the space. orbit.js runs them. -->
+    <div id="space" aria-hidden="true"><canvas></canvas><canvas></canvas></div>
     <div id="map"></div>
+    <section id="orbitStats" aria-label="Your planet"></section>
 
     <!-- El contenido del panel lo pinta ui.js según la vista (inicio o detalle).
          En el móvil, #sheet es una hoja que se arrastra desde abajo (ver sheet.js) -->

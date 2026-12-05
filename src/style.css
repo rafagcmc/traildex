@@ -200,6 +200,28 @@
   --duration-morph: 220ms;
   --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-tab: cubic-bezier(0.3, 1.3, 0.5, 1);
+  /* Globe tab, view from orbit (docs/specs/globe-orbit.md): the same in light and dark */
+  --color-space-top: #0b1228;
+  --color-space-mid: #05070f;
+  --color-space-edge: #000000;
+  --color-space-band: rgba(120, 110, 210, 0.07);
+  --color-space-glow: rgba(90, 150, 255, 0.2);
+  --color-space-glow-soft: rgba(60, 110, 230, 0.08);
+  --color-star: #ffffff;
+  --color-star-cool: #c8dcff;
+  --color-star-warm: #ffe1be;
+  --color-sky-clear: rgba(0, 0, 0, 0);
+  --color-on-space: #ffffff;
+  --color-on-space-muted: rgba(255, 255, 255, 0.66);
+  --shadow-on-space: 0 1px 12px rgba(0, 0, 0, 0.6);
+  --duration-orbit-intro: 2400ms;
+  --duration-orbit-return: 1400ms;
+  --duration-orbit-rise: 800ms;
+  --duration-orbit-fade: 600ms;
+  --duration-orbit-pulse: 2s;
+  --duration-twinkle: 5.5s;
+  --duration-space: 900ms;
+  --duration-none: 0s;
   --rise-distance: 14px;
   --color-tab-glow: rgba(232, 137, 12, 0.14);
   --color-record-halo: rgba(224, 65, 43, 0.32);
@@ -1553,3 +1575,54 @@ button:disabled:active { transform: none; }
   color: var(--color-text);
 }
 .rec-gps-chip:empty { display: none; }
+
+/* ---------- Globe tab: view from orbit (docs/specs/globe-orbit.md) ---------- */
+/* Space sits behind the transparent map and shows only on the Globe tab with no route open */
+#map { background: transparent; }
+#space {
+  position: fixed; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at 50% 42%, var(--color-space-top) 0%, var(--color-space-mid) 55%, var(--color-space-edge) 100%);
+  transition: opacity var(--duration-space) var(--ease-out);
+}
+#space::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(32deg, transparent 38%, var(--color-space-band) 50%, transparent 62%);
+}
+#space::after {
+  content: ""; position: absolute; left: 50%; top: 81%; width: 190vmax; aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: var(--radius-full);
+  background: radial-gradient(circle, var(--color-space-glow) 0%, var(--color-space-glow-soft) 38%, transparent 62%);
+}
+#space canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#space canvas:last-child { animation: twinkle var(--duration-twinkle) ease-in-out infinite alternate; }
+#space canvas:first-child { animation: twinkle var(--duration-twinkle) ease-in-out calc(var(--duration-twinkle) / -2) infinite alternate; }
+@keyframes twinkle { from { opacity: 1; } to { opacity: 0.35; } }
+body.orbit #space { opacity: 1; }
+body.orbit-intro #map { opacity: 0; transform: scale(0.88); }
+#map { transition: opacity var(--duration-orbit-intro) var(--ease-glide), transform var(--duration-orbit-intro) var(--ease-glide); }
+
+/* "Your planet": plain text on space, top left, fades out while you explore */
+#orbitStats {
+  position: fixed; z-index: 2; left: var(--space-24); top: calc(var(--space-24) + var(--tabbar-h) + var(--space-24));
+  color: var(--color-on-space); text-shadow: var(--shadow-on-space); pointer-events: none;
+  opacity: 0; transform: translateY(var(--rise-distance));
+  transition: opacity var(--duration-orbit-fade) var(--ease-glide), transform var(--duration-orbit-fade) var(--ease-glide);
+}
+body.orbit #orbitStats { opacity: 1; transform: none; transition-delay: var(--duration-screen-in); }
+body.orbit.orbit-exploring #orbitStats { opacity: 0; transform: translateY(calc(-1 * var(--rise-distance))); transition-delay: var(--duration-none); }
+body.orbit-intro #orbitStats { opacity: 0; }
+#orbitStats small { display: block; font-size: var(--font-size-sm); color: var(--color-on-space-muted); }
+.orbit-km { font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); color: var(--color-on-space-muted); line-height: var(--line-height-none); margin-top: var(--space-4); }
+.orbit-km strong {
+  font-size: var(--font-size-display); font-weight: var(--font-weight-bold); letter-spacing: var(--letter-spacing-tight);
+  color: var(--color-on-space); font-variant-numeric: tabular-nums;
+}
+#orbitStats p { margin: var(--space-8) 0 0; font-size: var(--font-size-sm); color: var(--color-on-space-muted); }
+@media (max-width: 720px) {
+  #orbitStats { top: calc(env(safe-area-inset-top) + var(--space-32)); left: var(--space-24); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #space, #orbitStats, #map { transition: none; }
+  #space canvas { animation: none; }
+  body.orbit #orbitStats { transition-delay: var(--duration-none); }
+}

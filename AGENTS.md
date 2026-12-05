@@ -34,6 +34,7 @@ A task is not done until every command below exits with code 0. Run them in this
 | 4 | `node --test src/nav.test.js` | Tab and back-button navigation: which steps add a history entry, and entries map back to screens |
 | 5 | `node --test src/profileStats.test.js` | Profile numbers and drawn globe: km per activity and month, globe center and projection |
 | 6 | `node --test src/motion.test.js` | Motion maths: easing and count-up figures keep their format and end on the exact value |
+| 7 | `node --test src/globeScene.test.js` | Globe orbit view maths: starfield, spin, orbit framing and when to return to orbit |
 
 Do not replace this list with other commands. New checks are added here when they exist. Vite's warning about chunks larger than 500 kB is known and is not a failure.
 
@@ -59,6 +60,8 @@ src/
   profileStats.js    pure Profile numbers and globe projection (tested in profileStats.test.js)
   largeTitle.js      large page titles that shrink into a compact bar on scroll (mobile)
   motion.js          count-up figures, staggered entrances and easing (maths tested in motion.test.js)
+  orbit.js           Globe tab view from orbit: space backdrop, slow spin, explore mode and "Your planet"
+  globeScene.js      pure orbit view maths: stars, spin, framing and return timing (tested in globeScene.test.js)
   tokenLint.js       pure token, theme-contrast and JS-color checkers (tested in tokens.test.js)
 scripts/             build-geo.mjs and build-demo.py generate data under public/
 android/             Capacitor Android project
