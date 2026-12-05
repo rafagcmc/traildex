@@ -35,6 +35,7 @@ import { RARITIES } from "./rarity.js";
 import { hexMedal } from "./medals.js";
 import { createRecorder } from "./recorder.js";
 import { renderRecordStart, renderRecording, recordingBanner } from "./recordView.js";
+import { countUp, staggerIn, playOnce, reducedMotion } from "./motion.js";
 import { withTerrainElevation } from "./elevation.js";
 import { isNativeApp, openLocationSettings } from "./tracker.js";
 import { initSheet } from "./sheet.js";
@@ -59,6 +60,7 @@ const DEM_TILES = ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/
 
 map.on("load", () => {
   map.setProjection({ type: "globe" });
+  globeIntro();
 
   // Una fuente de elevación para el relieve 3D y otra para el sombreado
   const dem = { type: "raster-dem", tiles: DEM_TILES, tileSize: 256, maxzoom: 15, encoding: "terrarium" };
@@ -209,12 +211,14 @@ function track(screen) {
     else if (step === "replace") history.replaceState({ ...entry, upIsBack: history.state?.upIsBack ?? false }, "");
   }
   const tabChanged = entry.tab !== current.tab;
+  const routeOpened = Boolean(entry.route) && entry.route !== current.route;
   if (tabChanged) leaveTab(current.tab);
   current = entry;
   markTab();
   // After the screen is drawn: fade the new tab in, and reset the compact title bar
   requestAnimationFrame(() => {
     if (tabChanged) playScreenIn();
+    if (routeOpened) countUp(sheetEl, DETAIL_FIGURES);
     largeTitles.update();
   });
 }
@@ -228,7 +232,36 @@ function playScreenIn() {
   el.classList.remove("screen-in");
   void el.offsetWidth; // restart the animation
   el.classList.add("screen-in");
+  // docs/specs/premium-motion.md: items rise in one after another, figures count up,
+  // and one-off animations (Profile bars and globe lines) play once
+  staggerIn(el, RISE_ITEMS);
+  countUp(el, ".pf-km strong, .pf-act strong");
+  playOnce(el);
 }
+
+// What rises in when a tab opens, and which route detail figures count up
+const RISE_ITEMS = ".route-item, .card, .pf-hero, .pf-act, .group, .rec-acts, .rec-panel, .rec-go";
+const DETAIL_FIGURES = ".stat-grid .stat:nth-child(1) strong, .stat-grid .stat:nth-child(3) strong";
+
+// First load (docs/specs/premium-motion.md): the globe eases in from further out with a slight
+// turn. Only with no route open; MapLibre stops the animation at the first touch.
+function globeIntro() {
+  if (reducedMotion() || current.route) return;
+  const { lng, lat } = map.getCenter();
+  map.jumpTo({ center: [lng + 40, lat], zoom: map.getZoom() - 0.8 });
+  map.easeTo({ center: [lng, lat], zoom: map.getZoom() + 0.8, duration: 1500, easing: (t) => 1 - (1 - t) ** 3 });
+}
+
+// Tab bar: the soft glow sits under the active tab and slides with a spring
+const tabGlow = tabbar.querySelector(".tab-glow");
+function placeGlow() {
+  const b = tabbar.querySelector("[aria-current=page]");
+  if (!tabGlow || !b) return;
+  tabGlow.style.width = `${b.offsetWidth}px`;
+  tabGlow.style.transform = `translateX(${b.offsetLeft}px)`;
+  if (!tabGlow.classList.contains("ready")) requestAnimationFrame(() => tabGlow.classList.add("ready"));
+}
+addEventListener("resize", placeGlow);
 
 // The level above a route or a folder: route → its folder (or the route list), folder → the list
 function upOf(entry) {
@@ -258,6 +291,7 @@ function markTab() {
     else b.removeAttribute("aria-current");
   }
   tabbar.querySelector('[data-tab-target="record"]').classList.toggle("recording", Boolean(rec.active));
+  placeGlow();
 }
 
 tabbar.addEventListener("click", (e) => {

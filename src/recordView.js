@@ -7,6 +7,9 @@
 import { ACTIVITIES } from "./activities.js";
 import { fmtM, esc } from "./format.js";
 import { isNativeApp } from "./tracker.js";
+import { reducedMotion } from "./motion.js";
+
+const MORPH_MS = 220; // same as --duration-morph in style.css
 
 const oneDecimal = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const twoDecimals = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -64,7 +67,14 @@ export function renderRecordStart(panel, { gps, activity }, h) {
       ${gps.acc == null && !gps.error ? `<p class="rec-hint">You can start now: points are saved as soon as there is a signal.</p>` : ""}
       ${webNote()}
     </div>`;
-  panel.querySelector("[data-action=start]").onclick = () => h.onStart(activity);
+  // The round button morphs into a stop square, then recording starts (docs/specs/premium-motion.md)
+  const go = panel.querySelector("[data-action=start]");
+  go.onclick = () => {
+    if (reducedMotion()) return h.onStart(activity);
+    if (go.classList.contains("morph")) return;
+    go.classList.add("morph");
+    setTimeout(() => h.onStart(activity), MORPH_MS);
+  };
   panel.querySelector("[data-action=settings]")?.addEventListener("click", h.onSettings);
   for (const b of panel.querySelectorAll("[data-act]")) b.onclick = () => h.onActivity(b.dataset.act);
 }

@@ -4,7 +4,7 @@
 export const EXEMPT_MARKER = "/* tokens: exempt */";
 export const MAX_EXEMPTIONS = 8;
 // Custom properties set at runtime from JS (inline style or setProperty).
-export const RUNTIME_VARS = ["--rc", "--rs", "--ac", "--sheet-h"];
+export const RUNTIME_VARS = ["--rc", "--rs", "--ac", "--sheet-h", "--stagger"];
 
 const COLOR = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(|(?:^|[\s,(])(?:white|black)(?=$|[\s,)])/i;
 const LENGTH = /(?:^|[^\w-])-?\d*\.?\d+(?:px|rem|em)\b/;
