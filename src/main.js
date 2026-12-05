@@ -37,6 +37,9 @@ import { createRecorder } from "./recorder.js";
 import { renderRecordStart, renderRecording, recordingBanner } from "./recordView.js";
 import { countUp, staggerIn, playOnce, reducedMotion } from "./motion.js";
 import { withTerrainElevation } from "./elevation.js";
+import { initOrbit } from "./orbit.js";
+import { globeCenter } from "./profileStats.js";
+import { collectionCounts } from "./ui.js";
 import { isNativeApp, openLocationSettings } from "./tracker.js";
 import { initSheet } from "./sheet.js";
 import { newId } from "./id.js";
@@ -60,7 +63,8 @@ const DEM_TILES = ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/
 
 map.on("load", () => {
   map.setProjection({ type: "globe" });
-  globeIntro();
+  orbit.restyle();
+  orbit.intro();
 
   // Una fuente de elevación para el relieve 3D y otra para el sombreado
   const dem = { type: "raster-dem", tiles: DEM_TILES, tileSize: 256, maxzoom: 15, encoding: "terrarium" };
@@ -86,6 +90,10 @@ map.on("load", () => {
   const lineLayout = { "line-join": "round", "line-cap": "round" };
   // Borde blanco debajo + línea de color encima: se lee sobre cualquier fondo.
   // ["get", "color"] lee el color de cada ruta de sus propiedades (según la actividad).
+  // docs/specs/globe-orbit.md: routes glow on the globe; the glow fades out at route zooms
+  map.addLayer({ id: "routes-glow", type: "line", source: "routes", layout: lineLayout,
+    paint: { "line-color": ["get", "color"], "line-width": 10, "line-blur": 8,
+      "line-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.55, 8, 0] } });
   map.addLayer({ id: "routes-casing", type: "line", source: "routes", layout: lineLayout,
     paint: { "line-color": "#ffffff", "line-width": 7 } }); // tokens: exempt (map stays light by design)
   map.addLayer({ id: "routes-line", type: "line", source: "routes", layout: lineLayout,
@@ -102,6 +110,10 @@ map.on("load", () => {
   map.addLayer({ id: "stage-line", type: "line", source: "stage", layout: lineLayout,
     paint: { "line-color": ["get", "color"], "line-width": 8 } });
 
+  // Soft halo under each start pin; orbit.js makes it pulse while the globe spins
+  map.addLayer({ id: "starts-halo", type: "circle", source: "starts",
+    paint: { "circle-color": ["get", "color"], "circle-radius": 10, "circle-blur": 1,
+      "circle-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.6, 8, 0] } });
   // Chincheta en el inicio de cada ruta: visible aunque mires el globo entero
   map.addLayer({
     id: "starts",
@@ -243,15 +255,6 @@ function playScreenIn() {
 const RISE_ITEMS = ".route-item, .card, .pf-hero, .pf-act, .group, .rec-acts, .rec-panel, .rec-go";
 const DETAIL_FIGURES = ".stat-grid .stat:nth-child(1) strong, .stat-grid .stat:nth-child(3) strong";
 
-// First load (docs/specs/premium-motion.md): the globe eases in from further out with a slight
-// turn. Only with no route open; MapLibre stops the animation at the first touch.
-function globeIntro() {
-  if (reducedMotion() || current.route) return;
-  const { lng, lat } = map.getCenter();
-  map.jumpTo({ center: [lng + 40, lat], zoom: map.getZoom() - 0.8 });
-  map.easeTo({ center: [lng, lat], zoom: map.getZoom() + 0.8, duration: 1500, easing: (t) => 1 - (1 - t) ** 3 });
-}
-
 // Tab bar: the soft glow sits under the active tab and slides with a spring
 const tabGlow = tabbar.querySelector(".tab-glow");
 function placeGlow() {
@@ -280,6 +283,7 @@ function goUp() {
 }
 
 function leaveTab(tab) {
+  if (tab === "globe") orbit.leave();
   if (tab === "collection") albumEl.hidden = true;
   if (tab === "routes" || tab === "profile" || tab === "record") pageEl.hidden = true;
   if (tab === "record" && !rec.active) rec.unwatch(); // sin grabar no hace falta seguir escuchando el GPS
@@ -405,7 +409,9 @@ function showCursor(point) {
 function flyToRoute(route, points = route.points) {
   const bounds = new LngLatBounds();
   for (const p of points) bounds.extend([p.lon, p.lat]);
-  map.fitBounds(bounds, { padding: mapPadding(), pitch: 50, duration: 2500 });
+  // absolutePadding: the camera's own padding becomes this one, so the orbit view's padding
+  // (docs/specs/globe-orbit.md) eases away during the flight instead of adding to it
+  map.fitBounds(bounds, { padding: mapPadding(), absolutePadding: true, pitch: 50, duration: 2500 });
 }
 
 function showError(message) {
@@ -417,6 +423,35 @@ function showError(message) {
 // The toast is the only message channel; this name is for messages that are not errors.
 const showMessage = showError;
 
+// ======================= Globe: view from orbit =======================
+// docs/specs/globe-orbit.md: space, the globe big and low, a slow spin and "Your planet"
+const orbitStats = document.getElementById("orbitStats");
+const orbit = initOrbit(map, {
+  spaceEl: document.getElementById("space"),
+  state: () => ({
+    onGlobe: current.tab === "globe" && ui.screen === "globe",
+    routeOpen: Boolean(current.route),
+    recording: Boolean(rec.active),
+    home: orbitHome,
+  }),
+});
+let orbitHome = { lng: -20, lat: 30 }; // where the orbit view looks: the middle of your routes
+
+function renderOrbitStats() {
+  const kms = new Map(routes.map((r) => [r, computeStats(r.points ?? []).distanceKm]));
+  const km = [...kms.values()].reduce((a, b) => a + b, 0);
+  const home = globeCenter(routes, (r) => kms.get(r) ?? 0);
+  orbitHome = { lng: home.lon, lat: Math.min(50, Math.max(-35, home.lat)) };
+  const { countries } = collectionCounts(routes);
+  const n = routes.length;
+  orbitStats.innerHTML = `
+    <small>Your planet</small>
+    <div class="orbit-km"><strong>${fmtM(km)}</strong> km</div>
+    <p>${n
+      ? `${n} ${n === 1 ? "route" : "routes"} · ${countries} ${countries === 1 ? "country" : "countries"}`
+      : "Add or record your first route"}</p>`;
+}
+
 // ======================= Vistas =======================
 const folderById = (id) => folders.find((f) => f.id === id);
 
@@ -427,8 +462,12 @@ function setShown(list) {
 
 // The globe on its own: every route on the map, no panel over it
 function showGlobe() {
+  const fromRoute = ui.screen === "detail";
   track({ tab: "globe" });
   ui.screen = "globe";
+  renderOrbitStats();
+  orbit.enter({ fromRoute });
+  if (!fromRoute) countUp(orbitStats, "strong");
   ui.folderId = undefined;
   selectedId = null;
   sheetEl.hidden = true;
@@ -505,6 +544,7 @@ function showFolder(id) {
 // view: { day: -1 (total) o índice del día, editing: modo editar etapas, fly: mover la cámara }
 function showDetail(route, { day = -1, editing = false, fly = true, keepHeight = false } = {}) {
   ui.screen = "detail";
+  orbit.leave();
   track({ tab: "globe", folder: ui.folderId, route: route.id });
   sheetEl.hidden = false;
   selectedId = route.id;
@@ -1099,8 +1139,7 @@ async function loadDemo() {
     await saveRoute(r);
   }
   routes.push(...added);
-  showGlobe();
-  map.flyTo({ center: [10, 25], zoom: 1.4, pitch: 0, bearing: 0, duration: 2000 }); // vista del globo entero
+  showGlobe(); // the orbit view shows the whole globe with the new routes
   for (const r of added) await ensureGeo(r);
   updateProfileCounts();
   announceAchievements();
@@ -1155,6 +1194,7 @@ function showProfile() {
 // Profile counts countries, which are worked out in the background after a route is added
 function updateProfileCounts() {
   if (ui.screen === "profile") updateProfileCountries(profilePage, routes);
+  if (ui.screen === "globe") renderOrbitStats();
 }
 
 init();
